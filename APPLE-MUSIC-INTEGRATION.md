@@ -1,6 +1,6 @@
 # Apple Music 本机接入（2026-10-29）
 
-本轮只更新 outputs/MineLink，不更新 ZIP、安装程序或其他平台。
+本轮只更新 outputs/EarLoom，不更新 ZIP、安装程序或其他平台。
 
 ## 当前功能
 

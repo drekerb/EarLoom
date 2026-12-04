@@ -20,7 +20,7 @@ if (process.platform !== 'win32' || process.arch !== 'x64') {
 
 const distRoot = path.join(root, 'dist');
 const stage = path.join(distRoot, '音乐软件');
-const zipFile = path.join(distRoot, 'MineLink-Windows-x64.zip');
+const zipFile = path.join(distRoot, 'EarLoom-Windows-x64.zip');
 if (!path.resolve(stage).startsWith(path.resolve(distRoot) + path.sep)) throw new Error('Unsafe release output path.');
 await rm(stage, { recursive: true, force: true });
 await rm(zipFile, { force: true });
@@ -89,7 +89,7 @@ async function copyTree(source, destination) {
 for (const entry of await readdir(electronDir, { withFileTypes: true })) {
   const source = path.join(electronDir, entry.name);
   if (entry.name.toLowerCase() === 'electron.exe') {
-    await cp(source, path.join(stage, 'MineLink.exe'));
+    await cp(source, path.join(stage, 'EarLoom.exe'));
   } else if (entry.name.toLowerCase() === 'license') {
     const licenseDir = path.join(stage, 'LICENSES');
     await mkdir(licenseDir, {recursive:true});
@@ -98,7 +98,7 @@ for (const entry of await readdir(electronDir, { withFileTypes: true })) {
     await cp(source, path.join(stage, entry.name), { recursive: true, dereference: true });
   }
 }
-if (!(await stat(path.join(stage, 'MineLink.exe')).catch(() => null))) throw new Error('Electron archive did not contain electron.exe.');
+if (!(await stat(path.join(stage, 'EarLoom.exe')).catch(() => null))) throw new Error('Electron archive did not contain electron.exe.');
 
 for (const relative of required) {
   await copyTree(path.join(root, relative), path.join(stage, relative));
@@ -155,7 +155,7 @@ const zipCommand = [
   "[IO.Compression.ZipFile]::CreateFromDirectory('" + quote(stage) + "','" +
     quote(zipFile) + "',[IO.Compression.CompressionLevel]::Optimal,$true)",
   "$archive=[IO.Compression.ZipFile]::OpenRead('" + quote(zipFile) + "')",
-  "try { $names=$archive.Entries.FullName; if ($names -notcontains '音乐软件/使用说明.txt' -or $names -notcontains '音乐软件/MineLink.exe') { throw 'ZIP layout verification failed.' }; $bad=$names | Where-Object { $_ -match '(^|/)(data|work|诊断数据|.git|.cache|__pycache__|venv|.venv)(/|$)|\\.py[cod]$|\\.log$|(^|/)error_log\\.txt$|pyvenv\\.cfg' }; if ($bad) { throw 'ZIP contains excluded personal or generated files.' } } finally { $archive.Dispose() }"
+  "try { $names=$archive.Entries.FullName; if ($names -notcontains '音乐软件/使用说明.txt' -or $names -notcontains '音乐软件/EarLoom.exe') { throw 'ZIP layout verification failed.' }; $bad=$names | Where-Object { $_ -match '(^|/)(data|work|诊断数据|.git|.cache|__pycache__|venv|.venv)(/|$)|\\.py[cod]$|\\.log$|(^|/)error_log\\.txt$|pyvenv\\.cfg' }; if ($bad) { throw 'ZIP contains excluded personal or generated files.' } } finally { $archive.Dispose() }"
 ].join('; ');
 const result = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', zipCommand], { stdio: 'inherit' });
 if (result.error) throw result.error;
