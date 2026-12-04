@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>561 · 波普网点分镜</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;background:#07070c;overflow:hidden}
+  body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block;background:#07070c}
+  .hud{position:fixed;z-index:5;pointer-events:none;color:#f3ead7;
+       font-family:"SFMono-Regular",Consolas,"Courier New",monospace;
+       font-size:clamp(9px,0.78vw,13px);letter-spacing:.14em;line-height:1.5;
+       text-shadow:0 1px 0 #000,0 0 8px rgba(0,0,0,.8);opacity:.88}
+  .hud em{display:block;font-style:normal;opacity:.5;font-size:.78em;letter-spacing:.22em}
+  .tl{left:clamp(14px,2.2vw,34px);top:clamp(12px,2vw,30px)}
+  .tr{right:clamp(14px,2.2vw,34px);top:clamp(12px,2vw,30px);text-align:right}
+  .bl{left:clamp(14px,2.2vw,34px);bottom:clamp(12px,2vw,30px)}
+  .br{right:clamp(14px,2.2vw,34px);bottom:clamp(12px,2vw,30px);text-align:right}
+  #tc{font-size:1.65em;letter-spacing:.1em;color:#ffe14d}
+  #tc b{color:#ff2e88;font-weight:700}
+  .tag{display:inline-block;border:1px solid rgba(243,234,215,.4);padding:1px 6px;margin-top:5px;font-size:.75em;letter-spacing:.2em}
+  .cross{position:relative;width:26px;height:26px;opacity:.55}
+  .cross:before,.cross:after{content:"";position:absolute;background:#f3ead7}
+  .cross:before{left:12px;top:0;width:1px;height:26px}
+  .cross:after{top:12px;left:0;height:1px;width:26px}
+  .cross i{position:absolute;left:9px;top:9px;width:7px;height:7px;border:1px solid #ffe14d;border-radius:50%}
+  #empty{position:fixed;z-index:6;left:50%;top:50%;transform:translate(-50%,-52%) rotate(-3deg);
+         display:none;padding:clamp(16px,2.4vw,34px) clamp(22px,3.6vw,52px);
+         background:#ffe14d;color:#0a0a0f;border:5px solid #0a0a0f;
+         box-shadow:10px 10px 0 #ff2e88, 10px 10px 0 5px #0a0a0f;
+         text-align:center;pointer-events:none}
+  #empty b{display:block;font:900 clamp(26px,4.4vw,64px)/0.95 Impact,"Arial Black","Microsoft YaHei",sans-serif;
+           letter-spacing:.02em;color:#0a0a0f;text-shadow:3px 3px 0 rgba(255,255,255,.5)}
+  #empty span{display:block;margin-top:9px;font:700 clamp(10px,1.1vw,15px)/1.3 "SFMono-Regular",Consolas,monospace;
+              letter-spacing:.22em;color:#7d1140}
+  #empty:after{content:"";position:absolute;inset:-14px;border:2px solid rgba(255,225,77,.35);transform:rotate(2deg);pointer-events:none}
+  .nogl{position:fixed;inset:0;z-index:4;display:none;align-items:center;justify-content:center;
+        color:#ff2e88;font:700 14px/1.6 Consolas,monospace;letter-spacing:.2em;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud tl"><span id="tc">00:00:00</span><em>FIELD 561 / CMYK</em><span class="tag" id="beatTag">IDLE</span></div>
+<div class="hud tr"><span id="song">—</span><em>HALFTONE PANELS</em><span class="tag" id="panelTag">PANEL 01–03</span></div>
+<div class="hud bl"><div class="cross"><i></i></div></div>
+<div class="hud br"><span id="fpsTag">12FPS / 30LPI</span><em>MARVEL-ISH / 4C</em></div>
+<div id="empty"><b>NO LYRICS</b><span>让节拍说话 · 让网点爆炸</span></div>
+<div class="nogl" id="nogl">WEBGL UNAVAILABLE<br>CHECK RENDERER</div>
+
+<script src="561-halftone-comic-popart.js"></script>
+<script src="561-halftone-comic-popart-part2.js"></script>
+</body>
+</html>

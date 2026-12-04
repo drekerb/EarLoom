@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>604 · 百叶窗黑色电影</title>
+<style>
+  html,body{margin:0;height:100%;background:#050506;overflow:hidden}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block;background:#050506}
+  #vign{position:fixed;inset:0;pointer-events:none;z-index:3;
+    background:radial-gradient(ellipse at 50% 44%, rgba(0,0,0,0) 26%, rgba(0,0,0,.40) 70%, rgba(0,0,0,.88) 100%)}
+  #grain{position:fixed;inset:-60px;pointer-events:none;z-index:5;opacity:.055;
+    background-repeat:repeat;mix-blend-mode:screen;
+    animation:grainShift .86s steps(3) infinite}
+  @keyframes grainShift{
+    0%{transform:translate(0,0)}
+    33%{transform:translate(-13px,9px)}
+    66%{transform:translate(10px,-12px)}
+    100%{transform:translate(0,0)}
+  }
+  #flash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;mix-blend-mode:screen;
+    background:radial-gradient(ellipse at 26% 32%, rgba(230,240,255,.60), rgba(198,216,244,.20) 44%, rgba(255,255,255,0) 78%)}
+  .hud{position:fixed;z-index:6;pointer-events:none;white-space:nowrap;
+    font:400 11px/1.45 "SF Mono","Consolas","PingFang SC","Microsoft YaHei",monospace;
+    letter-spacing:.18em;color:rgba(226,229,236,.46);text-shadow:0 0 14px rgba(0,0,0,.75)}
+  #tc{left:3.0vw;top:3.2vh;color:rgba(236,238,244,.58)}
+  #wm{right:3.0vw;top:3.2vh;max-width:52vw;overflow:hidden;text-overflow:ellipsis;
+    color:rgba(226,229,236,.40);letter-spacing:.13em}
+  #bl{left:3.0vw;bottom:3.0vh;color:rgba(226,229,236,.34)}
+  #br{right:3.0vw;bottom:2.8vh;text-align:right;color:rgba(226,229,236,.30)}
+  #br i{display:inline-block;width:26px;height:1px;background:rgba(226,229,236,.20);
+    vertical-align:3px;margin-left:9px}
+  #acDot{display:inline-block;width:7px;height:7px;border-radius:50%;
+    background:#ce2a20;box-shadow:0 0 9px rgba(206,42,32,.8);vertical-align:0;margin-right:7px}
+  #empty{position:fixed;z-index:6;left:50%;top:67%;transform:translate(-50%,-50%);
+    text-align:center;opacity:0;transition:opacity .6s ease;pointer-events:none;
+    font:400 12px/1.9 "SF Mono","Consolas","PingFang SC","Microsoft YaHei",monospace;
+    letter-spacing:.44em;color:rgba(226,229,236,.46);text-shadow:0 0 20px rgba(0,0,0,.9)}
+  #empty b{display:block;margin-top:.8em;font-size:10px;letter-spacing:.30em;color:rgba(226,229,236,.24)}
+  #empty.on{opacity:1}
+  @media (max-aspect-ratio: 3/4){
+    #wm{max-width:66vw}
+    .hud{font-size:9px;letter-spacing:.13em}
+  }
+  @media (prefers-reduced-motion: reduce){
+    #grain{animation:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="vign"></div>
+<div id="grain"></div>
+<div id="flash"></div>
+<div id="tc" class="hud">00:00:00</div>
+<div id="wm" class="hud">LIZI · 百叶窗黑色电影</div>
+<div id="bl" class="hud">604 · VENETIAN NOIR</div>
+<div id="br" class="hud"><span id="acDot"></span><span id="acTxt">MONO / ACCENT</span><i></i>35MM</div>
+<div id="empty"><span>NO LYRICS</span><b>604 · 百叶窗黑色电影</b></div>
+<script id="three-lib" src="604-monochrome-noir-rain-blind.js"></script><script src="604-monochrome-noir-rain-blind-part2.js"></script>
+</body></html>
+

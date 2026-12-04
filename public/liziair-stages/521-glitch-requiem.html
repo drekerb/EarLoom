@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>521 · 赛博挽歌</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #020308; overflow: hidden; }
+  #gl  { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #020308; }
+  #lyr { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+  #scan {
+    position: fixed; inset: 0; pointer-events: none; opacity: .45; mix-blend-mode: overlay;
+    background: repeating-linear-gradient(to bottom,
+      rgba(170,255,250,.075) 0 1px, rgba(0,0,0,0) 1px 3px);
+  }
+  #vig {
+    position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 34%,
+      rgba(0,0,0,.42) 74%, rgba(0,0,0,.86) 100%);
+  }
+  #edge {
+    position: fixed; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 150px rgba(255,0,85,.10), inset 0 0 70px rgba(0,245,212,.07);
+  }
+  #edge:after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(255,0,85,.06), rgba(0,0,0,0) 13%,
+      rgba(0,0,0,0) 87%, rgba(0,245,212,.05));
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="lyr"></canvas>
+<div id="scan"></div>
+<div id="vig"></div>
+<div id="edge"></div>
+
+<script src="521-glitch-requiem.js"></script>
+<script src="521-glitch-requiem-part2.js"></script>
+</body>
+</html>

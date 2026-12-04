@@ -1,0 +1,524 @@
+{
+  "stages": [
+    {
+      "id": "504",
+      "name": "已发送",
+      "file": "504-imessage-lyric.html"
+    },
+    {
+      "id": "519",
+      "name": "琉璃幻境",
+      "file": "519-prism-euphoria.html"
+    },
+    {
+      "id": "631",
+      "name": "星轨跟拍",
+      "file": "631-stellar-tracking.html"
+    },
+    {
+      "id": "629",
+      "name": "运动路径",
+      "file": "629-motion-path.html"
+    },
+    {
+      "id": "628",
+      "name": "纸页快闪",
+      "file": "628-paper-flash.html"
+    },
+    {
+      "id": "627",
+      "name": "墨线暴走",
+      "file": "627-ink-line-rush.html"
+    },
+    {
+      "id": "621",
+      "name": "末日高架桥",
+      "file": "621-apocalyptic-sunset-overpass.html"
+    },
+    {
+      "id": "617",
+      "name": "水底教室",
+      "file": "617-underwater-classroom-sunbeam.html"
+    },
+    {
+      "id": "614",
+      "name": "非欧传送门",
+      "file": "614-non-euclidean-portal-rooms.html"
+    },
+    {
+      "id": "604",
+      "name": "百叶窗黑色电影",
+      "file": "604-monochrome-noir-rain-blind.html"
+    },
+    {
+      "id": "603",
+      "name": "折曲红绸",
+      "file": "603-folded-metal-ribbon-red.html"
+    },
+    {
+      "id": "590",
+      "name": "狂乱漫剪",
+      "file": "590-chainsaw-manga-collage.html"
+    },
+    {
+      "id": "588",
+      "name": "扳机社闪光帧",
+      "file": "588-trigger-impact-frames.html"
+    },
+    {
+      "id": "582",
+      "name": "隧道远光灯",
+      "file": "582-concrete-tunnel-headlight.html"
+    },
+    {
+      "id": "580",
+      "name": "丝绒歌剧院",
+      "file": "580-red-velvet-theater-curtain.html"
+    },
+    {
+      "id": "572",
+      "name": "雷霆荆棘",
+      "file": "572-barbed-wire-lightning.html"
+    },
+    {
+      "id": "571",
+      "name": "酸性液态镀铬",
+      "file": "571-acid-techno-liquid-metal.html"
+    },
+    {
+      "id": "563",
+      "name": "体素街机厅",
+      "file": "563-pixel-arcade-voxel.html"
+    },
+    {
+      "id": "561",
+      "name": "波普网点分镜",
+      "file": "561-halftone-comic-popart.html"
+    },
+    {
+      "id": "559",
+      "name": "落日合成器公路",
+      "file": "559-synthwave-outrun-highway.html"
+    },
+    {
+      "id": "557",
+      "name": "千禧液态气球",
+      "file": "557-y2k-chrome-inflatable.html"
+    },
+    {
+      "id": "552",
+      "name": "烟雨江南",
+      "file": "552-ink-wash-rain-pavilion.html"
+    },
+    {
+      "id": "542",
+      "name": "雷暴云砧",
+      "file": "542-thunderhead-cumulonimbus.html"
+    },
+    {
+      "id": "540",
+      "name": "极地冰洞",
+      "file": "540-aurora-ice-cavern.html"
+    },
+    {
+      "id": "525",
+      "name": "雨夜霓虹",
+      "file": "525-neon-raindrop.html"
+    },
+    {
+      "id": "524",
+      "name": "引力坍缩",
+      "file": "524-monolith-void.html"
+    },
+    {
+      "id": "522",
+      "name": "深海回响",
+      "file": "522-abyssal-echo.html"
+    },
+    {
+      "id": "521",
+      "name": "赛博挽歌",
+      "file": "521-glitch-requiem.html"
+    },
+    {
+      "id": "520",
+      "name": "胶片慢门",
+      "file": "520-amber-shutter.html"
+    },
+    {
+      "id": "518",
+      "name": "瞬态撕裂",
+      "file": "518-kinetic-whip.html"
+    },
+    {
+      "id": "517",
+      "name": "失焦记忆",
+      "file": "517-chromatic-pulse.html"
+    },
+    {
+      "id": "510",
+      "name": "积木字墙",
+      "file": "510-block-wall.html"
+    },
+    {
+      "id": "509",
+      "name": "活字蒙太奇",
+      "file": "509-kinetic-montage.html"
+    },
+    {
+      "id": "508",
+      "name": "未来已来",
+      "file": "508-future-is-here.html"
+    },
+    {
+      "id": "506",
+      "name": "偏色过境",
+      "file": "506-chroma-pass.html"
+    },
+    {
+      "id": "505",
+      "name": "棱镜阈限",
+      "file": "505-metalheart-prism.html"
+    },
+    {
+      "id": "443",
+      "name": "沉纱",
+      "file": "443-silk-cavern.html"
+    },
+    {
+      "id": "429",
+      "name": "晴日手记",
+      "file": "429-sunlit-diary.html"
+    },
+    {
+      "id": "428",
+      "name": "热像监控",
+      "file": "428-thermal-cctv.html"
+    },
+    {
+      "id": "413",
+      "name": "熔心棘冠",
+      "file": "413-thorn-glass-heart.html"
+    },
+    {
+      "id": "408",
+      "name": "音生晶簇",
+      "file": "408-audio-crystal-bloom.html"
+    },
+    {
+      "id": "406",
+      "name": "冰隙微光",
+      "file": "406-glacial-fissure.html"
+    },
+    {
+      "id": "398",
+      "name": "银球夜",
+      "file": "398-mirrorball-glitz.html"
+    },
+    {
+      "id": "396",
+      "name": "七寸留声",
+      "file": "396-crate-label.html"
+    },
+    {
+      "id": "383",
+      "name": "裂肉矩阵",
+      "file": "383-flesh-matrix.html"
+    },
+    {
+      "id": "370",
+      "name": "剪刀暴动",
+      "file": "370-scissor-riot.html"
+    },
+    {
+      "id": "368",
+      "name": "图库事故",
+      "file": "368-stock-meltdown.html"
+    },
+    {
+      "id": "366",
+      "name": "霓虹卡匣",
+      "file": "366-neon-cartridge.html"
+    },
+    {
+      "id": "361",
+      "name": "载波残影",
+      "file": "361-dead-air-carrier.html"
+    },
+    {
+      "id": "359",
+      "name": "午夜访客",
+      "file": "359-midnight-visitor.html"
+    },
+    {
+      "id": "353",
+      "name": "酸柠反设计",
+      "file": "353-acid-lime.html"
+    },
+    {
+      "id": "339",
+      "name": "超扁平糖果",
+      "file": "339-superflat-candy.html"
+    },
+    {
+      "id": "306",
+      "name": "靶心构成",
+      "file": "306-bauhaus-target.html"
+    },
+    {
+      "id": "305",
+      "name": "钴蓝网格",
+      "file": "305-cobalt-grid.html"
+    },
+    {
+      "id": "304",
+      "name": "童核",
+      "file": "304-kidcore.html"
+    },
+    {
+      "id": "099",
+      "name": "生物荧光",
+      "file": "099-bioluma.html"
+    },
+    {
+      "id": "083",
+      "name": "霜花结晶",
+      "file": "083-frost.html"
+    },
+    {
+      "id": "067",
+      "name": "电蚀刻痕",
+      "file": "067-arc-etch.html"
+    },
+    {
+      "id": "066",
+      "name": "泼墨黏墙",
+      "file": "066-thrown-splat.html"
+    },
+    {
+      "id": "048",
+      "name": "谢尔宾斯基",
+      "file": "048-sierpinski-lyrics.html"
+    },
+    {
+      "id": "031",
+      "name": "CSS 立方体",
+      "file": "031-css-cube-lyrics.html"
+    },
+    {
+      "id": "027",
+      "name": "代码雨",
+      "file": "027-code-rain-lyrics.html"
+    },
+    {
+      "id": "020",
+      "name": "网格地平线",
+      "file": "020-grid-horizon-lyrics.html"
+    },
+    {
+      "id": "012",
+      "name": "光行洞穴",
+      "file": "012-cave-lyrics.html"
+    },
+    {
+      "id": "010",
+      "name": "余烬",
+      "file": "010-embers-lyrics.html"
+    },
+    {
+      "id": "008",
+      "name": "静雪",
+      "file": "008-snow-lyrics.html"
+    },
+    {
+      "id": "002",
+      "name": "星际歌词",
+      "file": "002-starfield-lyrics.html"
+    },
+    {
+      "id": "001",
+      "name": "粒子歌词",
+      "file": "001-particle-lyrics.html"
+    }
+  ],
+  "files": [
+    "001-particle-lyrics.html",
+    "001-particle-lyrics.js",
+    "002-starfield-lyrics.html",
+    "002-starfield-lyrics.js",
+    "008-snow-lyrics.html",
+    "008-snow-lyrics.js",
+    "010-embers-lyrics.html",
+    "010-embers-lyrics.js",
+    "012-cave-lyrics.html",
+    "012-cave-lyrics.js",
+    "020-grid-horizon-lyrics.html",
+    "020-grid-horizon-lyrics.js",
+    "027-code-rain-lyrics.html",
+    "027-code-rain-lyrics.js",
+    "031-css-cube-lyrics.html",
+    "031-css-cube-lyrics.js",
+    "048-sierpinski-lyrics.html",
+    "048-sierpinski-lyrics.js",
+    "066-thrown-splat.html",
+    "066-thrown-splat.js",
+    "067-arc-etch.html",
+    "067-arc-etch.js",
+    "083-frost.html",
+    "083-frost.js",
+    "099-bioluma.html",
+    "099-bioluma.js",
+    "304-kidcore.html",
+    "304-kidcore.js",
+    "305-cobalt-grid.html",
+    "305-cobalt-grid.js",
+    "306-bauhaus-target.html",
+    "306-bauhaus-target.js",
+    "339-superflat-candy.html",
+    "339-superflat-candy.js",
+    "353-acid-lime.html",
+    "353-acid-lime.js",
+    "359-midnight-visitor-part2.js",
+    "359-midnight-visitor.html",
+    "359-midnight-visitor.js",
+    "361-dead-air-carrier.html",
+    "361-dead-air-carrier.js",
+    "366-neon-cartridge.html",
+    "366-neon-cartridge.js",
+    "368-stock-meltdown.html",
+    "368-stock-meltdown.js",
+    "370-scissor-riot.html",
+    "370-scissor-riot.js",
+    "383-flesh-matrix.html",
+    "383-flesh-matrix.js",
+    "396-crate-label-part2.js",
+    "396-crate-label.html",
+    "396-crate-label.js",
+    "398-mirrorball-glitz.html",
+    "398-mirrorball-glitz.js",
+    "406-glacial-fissure.html",
+    "406-glacial-fissure.js",
+    "408-audio-crystal-bloom.html",
+    "408-audio-crystal-bloom.js",
+    "413-thorn-glass-heart.html",
+    "413-thorn-glass-heart.js",
+    "428-thermal-cctv.html",
+    "428-thermal-cctv.js",
+    "429-sunlit-diary.html",
+    "429-sunlit-diary.js",
+    "443-silk-cavern.html",
+    "443-silk-cavern.js",
+    "504-imessage-lyric.html",
+    "504-imessage-lyric.js",
+    "505-metalheart-prism.html",
+    "505-metalheart-prism.js",
+    "506-chroma-pass-part2.js",
+    "506-chroma-pass.html",
+    "506-chroma-pass.js",
+    "508-future-is-here.html",
+    "508-future-is-here.js",
+    "509-kinetic-montage.html",
+    "509-kinetic-montage.js",
+    "510-block-wall.html",
+    "510-block-wall.js",
+    "517-chromatic-pulse-part2.js",
+    "517-chromatic-pulse.html",
+    "517-chromatic-pulse.js",
+    "518-kinetic-whip.html",
+    "518-kinetic-whip.js",
+    "519-prism-euphoria-part2.js",
+    "519-prism-euphoria.html",
+    "519-prism-euphoria.js",
+    "520-amber-shutter.html",
+    "520-amber-shutter.js",
+    "521-glitch-requiem-part2.js",
+    "521-glitch-requiem.html",
+    "521-glitch-requiem.js",
+    "522-abyssal-echo-part2.js",
+    "522-abyssal-echo.html",
+    "522-abyssal-echo.js",
+    "524-monolith-void.html",
+    "524-monolith-void.js",
+    "525-neon-raindrop-part2.js",
+    "525-neon-raindrop.html",
+    "525-neon-raindrop.js",
+    "540-aurora-ice-cavern-part2.js",
+    "540-aurora-ice-cavern.html",
+    "540-aurora-ice-cavern.js",
+    "542-thunderhead-cumulonimbus-part2.js",
+    "542-thunderhead-cumulonimbus.html",
+    "542-thunderhead-cumulonimbus.js",
+    "552-ink-wash-rain-pavilion-part2.js",
+    "552-ink-wash-rain-pavilion.html",
+    "552-ink-wash-rain-pavilion.js",
+    "557-y2k-chrome-inflatable-part2.js",
+    "557-y2k-chrome-inflatable.html",
+    "557-y2k-chrome-inflatable.js",
+    "559-synthwave-outrun-highway-part2.js",
+    "559-synthwave-outrun-highway.html",
+    "559-synthwave-outrun-highway.js",
+    "561-halftone-comic-popart-part2.js",
+    "561-halftone-comic-popart.html",
+    "561-halftone-comic-popart.js",
+    "563-pixel-arcade-voxel-part2.js",
+    "563-pixel-arcade-voxel.html",
+    "563-pixel-arcade-voxel.js",
+    "571-acid-techno-liquid-metal-part2.js",
+    "571-acid-techno-liquid-metal.html",
+    "571-acid-techno-liquid-metal.js",
+    "572-barbed-wire-lightning-part2.js",
+    "572-barbed-wire-lightning.html",
+    "572-barbed-wire-lightning.js",
+    "580-red-velvet-theater-curtain-part2.js",
+    "580-red-velvet-theater-curtain.html",
+    "580-red-velvet-theater-curtain.js",
+    "582-concrete-tunnel-headlight-part2.js",
+    "582-concrete-tunnel-headlight.html",
+    "582-concrete-tunnel-headlight.js",
+    "588-trigger-impact-frames.html",
+    "588-trigger-impact-frames.js",
+    "590-chainsaw-manga-collage.html",
+    "590-chainsaw-manga-collage.js",
+    "603-folded-metal-ribbon-red-part2.js",
+    "603-folded-metal-ribbon-red.html",
+    "603-folded-metal-ribbon-red.js",
+    "604-monochrome-noir-rain-blind-part2.js",
+    "604-monochrome-noir-rain-blind.html",
+    "604-monochrome-noir-rain-blind.js",
+    "614-non-euclidean-portal-rooms-part2.js",
+    "614-non-euclidean-portal-rooms.html",
+    "614-non-euclidean-portal-rooms.js",
+    "617-underwater-classroom-sunbeam-part2.js",
+    "617-underwater-classroom-sunbeam.html",
+    "617-underwater-classroom-sunbeam.js",
+    "621-apocalyptic-sunset-overpass-part2.js",
+    "621-apocalyptic-sunset-overpass.html",
+    "621-apocalyptic-sunset-overpass.js",
+    "627-ink-line-rush.html",
+    "627-ink-line-rush.js",
+    "628-paper-flash.html",
+    "628-paper-flash.js",
+    "629-motion-path-part2.js",
+    "629-motion-path.html",
+    "629-motion-path.js",
+    "631-stellar-tracking-part2.js",
+    "631-stellar-tracking.html",
+    "631-stellar-tracking.js",
+    "assets/353-grain.png",
+    "assets/361-clouds.png",
+    "assets/361-snow.png",
+    "assets/505-orbitron-var.woff2",
+    "assets/505-sharetech-400.woff2",
+    "assets/508-gsap.min.js",
+    "assets/508-han-black.woff2",
+    "assets/508-han-glyphs.js",
+    "assets/508-latin-glyphs.js",
+    "assets/508-mono.woff2",
+    "assets/508-three-addons.js",
+    "assets/508-three.min.js",
+    "assets/508-unbounded.woff2",
+    "assets/627-smiley-sans.woff2",
+    "assets/custom-bg.js",
+    "runtime.js"
+  ]
+}

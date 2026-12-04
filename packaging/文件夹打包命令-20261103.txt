@@ -1,0 +1,10 @@
+MineLink Windows 文件夹包构建（Electron，不使用 PyInstaller）
+在 MineLink 源目录执行，目标目录必须尚不存在：
+.\runtime\node.exe .\build-portable.mjs ..\MineLink-Windows-x64-新版本
+然后在 outputs 目录执行：
+& 7z.exe a -tzip -mx=1 MineLink-Windows-x64-新版本.zip MineLink-Windows-x64-新版本
+& 7z.exe t MineLink-Windows-x64-新版本.zip
+
+build-portable.mjs 是本项目的完整文件收集定义，包含 desktop/lib/locales/models/native/node_modules/public/resources/runtime/vendor 及根目录 Electron DLL、PAK、BIN、DAT 等；依赖软链接展开为真实文件。不包含源程序 data 个人资料。
+resources/app/main.cjs 在加载业务入口之前安装错误日志和弹窗；desktop/main.cjs 的异步启动失败也进入该处理。系统原生加载器在 JS 执行前失败无法由 JS 捕获，不能承诺所有启动故障都有日志。
+本次验证：交付目录从临时工作目录启动，health ok/nativeReady true；缺失 server.mjs 模拟异常的日志和弹窗分支通过。未在另一台物理电脑验证，不能保证任意 Windows/架构/驱动兼容。

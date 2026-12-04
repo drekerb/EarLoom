@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>563 · 体素街机厅</title>
+<style>
+  :root{ --acc:#3ce6ff; --acc2:#ff3fae; }
+  html,body{margin:0;height:100%;overflow:hidden;background:#05010c}
+  body{
+    color:#dff8ff;
+    font-family:"Consolas","SFMono-Regular","Courier New","Microsoft YaHei",monospace;
+    -webkit-font-smoothing:antialiased;
+  }
+  #gl{position:fixed;left:0;top:0;width:100%;height:100%;display:block;background:#05010c}
+  #hud{
+    position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;
+    user-select:none;z-index:3;
+  }
+  .hud{
+    position:absolute;
+    font-size:clamp(9px,0.78vw,12px);
+    letter-spacing:.16em;
+    line-height:1.75;
+    text-transform:uppercase;
+    color:#c8f7ff;
+    text-shadow:0 0 8px rgba(80,230,255,.7),0 0 26px rgba(30,150,255,.3);
+  }
+  .tl{left:clamp(14px,2.2vw,36px);top:clamp(12px,2.2vh,28px)}
+  .tr{right:clamp(14px,2.2vw,36px);top:clamp(12px,2.2vh,28px);text-align:right}
+  .bl{left:clamp(14px,2.2vw,36px);bottom:clamp(12px,2.4vh,30px)}
+  .br{right:clamp(14px,2.2vw,36px);bottom:clamp(12px,2.4vh,30px);text-align:right}
+  .score{color:var(--acc);font-size:clamp(10px,.86vw,13px);letter-spacing:.2em}
+  .score b{color:#ffe27a;font-weight:700;text-shadow:0 0 10px rgba(255,214,90,.8)}
+  .tc{
+    margin-top:2px;
+    font-size:clamp(20px,2.15vw,36px);
+    letter-spacing:.12em;
+    color:#ffffff;
+    text-shadow:0 0 8px rgba(120,240,255,.9),0 0 26px rgba(80,180,255,.5),0 0 60px rgba(40,120,255,.25);
+  }
+  .hi{color:#ffd76a;text-shadow:0 0 10px rgba(255,200,60,.75)}
+  .hi b{color:#fff4bd;font-weight:700}
+  .credit{margin-top:2px;color:#9bd8e8;opacity:.8}
+  .credit b{color:#fff;font-weight:700}
+  .brand{
+    font-size:clamp(10px,.9vw,14px);
+    letter-spacing:.34em;
+    color:var(--acc);
+    text-shadow:0 0 10px rgba(70,230,255,.9),0 0 32px rgba(20,150,255,.4);
+  }
+  .song{margin-top:5px;font-size:clamp(12px,1.05vw,17px);letter-spacing:.1em;color:#f2ffff;
+         text-shadow:0 0 10px rgba(120,240,255,.7),0 0 30px rgba(40,120,255,.3)}
+  .artist{margin-top:1px;color:#8fd6ea;letter-spacing:.14em;opacity:.85}
+  .coin{
+    color:var(--acc2);
+    font-size:clamp(11px,1vw,15px);
+    letter-spacing:.3em;
+    text-shadow:0 0 10px rgba(255,60,170,.85),0 0 30px rgba(255,0,140,.4);
+    animation:pulse 1.5s steps(2,end) infinite;
+  }
+  .tag{margin-top:4px;color:#9be6f7;opacity:.7;letter-spacing:.24em}
+  @keyframes pulse{0%,58%{opacity:1}59%,100%{opacity:.18}}
+  .reticle{
+    position:absolute;left:50%;top:82%;width:16px;height:16px;transform:translate(-50%,-50%);
+    opacity:.24;
+  }
+  .reticle:before,.reticle:after{content:"";position:absolute;background:#c8f7ff;box-shadow:0 0 7px rgba(80,230,255,.9)}
+  .reticle:before{left:50%;top:0;width:1px;height:100%;transform:translateX(-50%)}
+  .reticle:after{top:50%;left:0;height:1px;width:100%;transform:translateY(-50%)}
+  #empty{
+    position:absolute;left:50%;top:66%;transform:translate(-50%,-50%);
+    text-align:center;opacity:0;transition:opacity .55s ease;
+    text-transform:uppercase;
+    padding:clamp(12px,1.6vh,22px) clamp(26px,3vw,48px);
+    border:1px solid rgba(80,230,255,.22);
+    background:linear-gradient(180deg,rgba(6,3,18,.74),rgba(3,1,10,.82));
+    box-shadow:0 0 46px rgba(0,0,0,.65),inset 0 0 34px rgba(40,170,255,.06);
+  }
+  #empty.on{opacity:1}
+  #empty .no{
+    font-size:clamp(22px,3.2vw,52px);
+    letter-spacing:.26em;
+    color:#f2ffff;
+    text-shadow:0 0 12px rgba(90,235,255,.9),0 0 42px rgba(30,140,255,.5);
+  }
+  #empty .sub{
+    margin-top:10px;font-size:clamp(10px,.95vw,14px);letter-spacing:.34em;
+    color:var(--acc2);text-shadow:0 0 12px rgba(255,50,160,.75);
+  }
+  #empty .blink{
+    margin-top:14px;font-size:clamp(9px,.78vw,11px);letter-spacing:.4em;
+    color:#9be6f7;opacity:.7;animation:pulse 1.8s steps(2,end) infinite;
+  }
+  @media (max-width:700px){
+    .hud{font-size:8px;letter-spacing:.1em}
+    .credit,.tag{display:none}
+    .tc{font-size:clamp(16px,4.6vw,26px)}
+    .coin{font-size:9px;letter-spacing:.18em}
+    .reticle{display:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud">
+  <div class="hud tl">
+    <div class="score">1UP <b id="h-score">000000</b></div>
+    <div class="tc" id="h-tc">00:00:00</div>
+  </div>
+  <div class="hud tr">
+    <div class="hi">HI-SCORE <b>999999</b></div>
+    <div class="credit">CREDIT <b>01</b></div>
+  </div>
+  <div class="hud bl">
+    <div class="brand">563 · PIXEL ARCADE</div>
+    <div class="song" id="h-title">—</div>
+    <div class="artist" id="h-artist"></div>
+  </div>
+  <div class="hud br">
+    <div class="coin">INSERT COIN</div>
+    <div class="tag" id="h-state">STANDBY</div>
+  </div>
+  <div class="reticle"></div>
+  <div id="empty">
+    <div class="no">NO LYRICS</div>
+    <div class="sub">纯音乐 · INSTRUMENTAL</div>
+    <div class="blink">PRESS START</div>
+  </div>
+</div>
+<script src="563-pixel-arcade-voxel.js"></script>
+<script src="563-pixel-arcade-voxel-part2.js"></script>
+</body>
+</html>

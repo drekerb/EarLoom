@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>522 · 深海回响</title>
+<style>
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    background:#02060d; overflow:hidden;
+    -webkit-user-select:none; user-select:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  #cv{
+    position:fixed; inset:0; width:100%; height:100%;
+    display:block; background:#02060d;
+  }
+  #empty{
+    position:fixed; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    pointer-events:none; opacity:0; transition:opacity 1.4s ease;
+    font-family:"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    color:rgba(190,232,246,.72);
+  }
+  #empty.on{ opacity:1; }
+  #empty .t{
+    font-size:clamp(19px,2.4vw,30px); font-weight:300;
+    letter-spacing:.42em; text-indent:.42em;
+    text-shadow:0 0 28px rgba(80,200,220,.45), 0 0 70px rgba(40,140,180,.30);
+    animation:breath 7s ease-in-out infinite;
+  }
+  #empty .s{
+    margin-top:18px; font-size:clamp(10px,1.05vw,13px);
+    letter-spacing:.34em; text-indent:.34em;
+    color:rgba(120,190,215,.42);
+  }
+  @keyframes breath{ 0%,100%{opacity:.55} 50%{opacity:1} }
+  @media (prefers-reduced-motion: reduce){
+    #empty .t{ animation:none; opacity:.8; }
+  }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="empty">
+  <div class="t">深海回响</div>
+  <div class="s">这首歌没有歌词</div>
+</div>
+
+<script src="522-abyssal-echo.js"></script>
+<script src="522-abyssal-echo-part2.js"></script>
+</body>
+</html>

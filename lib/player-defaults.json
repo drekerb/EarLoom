@@ -1,0 +1,135 @@
+{
+  "general": {
+    "showInterfaceNotes": false,
+    "startupFullscreenPreview": false,
+    "noRepeat": true
+  },
+  "taskbarLyrics": {
+    "panelAccent": "#f2e0a6",
+    "panelBackground": "#282116",
+    "enabled": false,
+    "controlPanel": true,
+    "panelTrigger": "click",
+    "panelCover": true,
+    "panelLyrics": false,
+    "autoHide": true,
+    "hidePaused": false,
+    "presentation": "embedded",
+    "floatingTop": false,
+    "floatingLayer": "window",
+    "floatingClickThrough": false,
+    "verticalOffset": 16,
+    "autoFit": true,
+    "monitor": "primary",
+    "theme": "transparent",
+    "position": "left",
+    "align": "left",
+    "coverPosition": "left",
+    "tint": 0.65,
+    "radius": 6,
+    "width": 930,
+    "offset": -300,
+    "opacity": 1,
+    "showCover": true,
+    "showTitle": false,
+    "showNext": true,
+    "showTranslation": false,
+    "singleLine": false,
+    "wordScanning": true,
+    "noLyricText": "track",
+    "transition": true,
+    "spectrum": "no-lyrics",
+    "scroll": true,
+    "shadow": true,
+    "coverSize": 80,
+    "coverGap": 8,
+    "coverRadius": 13,
+    "lyricOffset": 0,
+    "font": "Microsoft YaHei UI",
+    "size": 21,
+    "weight": 600,
+    "sung": "#3478c8",
+    "unsung": "#788599"
+  },
+  "windowLyrics": {
+    "enabled": true,
+    "effect": "word",
+    "font": "Microsoft YaHei UI",
+    "size": 32,
+    "weight": 600,
+    "followTheme": true,
+    "sung": "#3478c8",
+    "unsung": "#788599"
+  },
+  "desktopLyrics": {
+    "style": "panel",
+    "lines": 2,
+    "font": "Microsoft YaHei UI",
+    "size": 24,
+    "weight": 600,
+    "sung": "#58b7ff",
+    "unsung": "#cbd7e3",
+    "opacity": 1,
+    "jump": false,
+    "locked": false,
+    "taskbar": false
+  },
+  "hotkeys": {
+    "enabled": true,
+    "media": false,
+    "notify": false,
+    "bindings": {
+      "toggle": "Control+Alt+P",
+      "previous": "Control+Alt+Left",
+      "next": "Control+Alt+Right",
+      "volume-up": "Control+Alt+Up",
+      "volume-down": "Control+Alt+Down",
+      "desktop-lyrics": "Control+Alt+D",
+      "lyrics-lock": "Control+Alt+E",
+      "download": "Control+Alt+X",
+      "favorite": "Control+Alt+L",
+      "seek-back": "Control+Shift+Left",
+      "seek-forward": "Control+Shift+Right"
+    }
+  },
+  "localKeys": {
+    "enabled": true,
+    "bindings": {
+      "toggle": "Space",
+      "previous": "Control+Shift+Left",
+      "next": "Control+Shift+Right",
+      "volume-up": "Up",
+      "volume-down": "Down",
+      "seek-back": "Left",
+      "seek-forward": "Right",
+      "desktop-lyrics": "Control+D",
+      "lyrics-lock": "",
+      "download": "",
+      "favorite": "Control+L",
+      "search": "Control+F"
+    }
+  },
+  "audio": {
+    "device": "default",
+    "fade": true,
+    "fadeIn": 300,
+    "fadeOut": 300,
+    "eq": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "visual": {
+    "quality": "balanced",
+    "back": "sleeve",
+    "inactive": "auto",
+    "minimized": "auto"
+  },
+  "network": {
+    "timeout": 15,
+    "retries": 1
+  }
+}

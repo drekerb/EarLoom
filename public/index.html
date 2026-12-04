@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090c0e"><title>Earloom</title>
+  <script src="/theme-init.js"></script><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/depth.css">
+  <link rel="stylesheet" href="/discovery.css"><link rel="stylesheet" href="/focus-stage.css"><link rel="stylesheet" href="/startup-splash.css"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/window-layout.css">
+  <link rel="stylesheet" href="/custom-sources.css">
+  <link rel="stylesheet" href="/history-dialog.css"><link rel="stylesheet" href="/liquid-glass.css"><link rel="stylesheet" href="/settings-dialog.css">
+</head>
+<body>
+  <div id="startup-splash" class="startup-splash" role="region" aria-label="Earloom 启动页面">
+    <div class="splash-composition">
+      <canvas class="splash-animation" width="1" height="1" aria-hidden="true" hidden></canvas>
+      <div class="splash-bg-noise" aria-hidden="true"></div>
+      <div class="splash-title-stack">
+        <h1 class="splash-wordmark">Earloom</h1>
+        <div class="splash-signal-line" aria-hidden="true"></div>
+        <div class="splash-sub">private visual radio</div>
+        <button id="splash-enter" class="splash-enter" disabled>点击进入</button>
+      </div>
+    </div>
+  </div>
+  <div class="window-drag-zone" aria-hidden="true"></div><div class="window-chrome" aria-label="窗口控制"><button type="button" class="caption-settings" data-view="settings" aria-label="设置" aria-haspopup="dialog" aria-controls="settings-dialog" title="设置"><span data-icon="settings"></span></button><button type="button" data-window-action="minimize" aria-label="最小化，继续后台播放">−</button><button type="button" data-window-action="maximize" aria-label="最大化窗口"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/></svg></button><button type="button" data-window-action="close" aria-label="关闭窗口：选择后台播放或退出">×</button></div>
+  <div class="ambient" aria-hidden="true"></div>
+  <aside class="sidebar">
+    <a class="brand" href="#home" aria-label="Earloom 首页"><img src="/icon.svg" alt=""><span>Earloom</span></a>
+    <div class="nav-label">音乐库</div>
+    <nav aria-label="主导航">
+      <button class="nav-item active" data-view="home"><span data-icon="home"></span><span>首页</span></button>
+      <button class="nav-item" data-view="library"><span data-icon="music"></span><span>全部音乐</span><small id="library-count">—</small></button>
+      <button class="nav-item" data-view="favorites"><span data-icon="heart"></span><span>收藏</span></button>
+      <button class="nav-item" data-view="devices"><span data-icon="devices"></span><span>设备同步</span></button>
+      <button class="nav-item" data-view="downloads"><span data-icon="download"></span><span>下载记录</span></button>
+      <button class="nav-item" id="wallpaper-view" type="button" title="铺满窗口预览壁纸，M 开关壁纸声音，Esc 或双击返回"><span data-icon="image"></span><span>壁纸预览</span></button>
+    </nav>
+    <div class="nav-label playlist-label">我的歌单<button id="new-playlist" class="icon-btn" aria-label="新建歌单"><span data-icon="plus"></span></button></div>
+    <div id="playlist-nav" class="playlist-nav"></div>
+    <div class="sidebar-bottom"><div class="local-indicator"><i></i><span>本地音乐 · 自由聆听</span></div><button class="nav-item mobile-settings" data-view="settings"><span data-icon="settings"></span><span>设置</span></button></div>
+  </aside>
+  <main>
+    <header class="topbar">
+      <button id="mobile-home" class="icon-btn mobile-home" aria-label="回到首页"><span data-icon="home"></span></button>
+      <div class="breadcrumb">音乐库<span>/</span><b id="breadcrumb">首页</b></div>
+      <label class="search"><span data-icon="search"></span><input id="search" placeholder="搜索在线 / 本地歌曲、歌手" autocomplete="off" aria-label="搜索音乐"><kbd>/</kbd></label>
+      <button id="import-top" class="secondary folder-import-top" aria-label="导入音乐" title="选择音频文件或整个音乐文件夹"><span data-icon="folder"></span><span>导入音乐</span></button>
+      <button id="account-button" class="account-button"><span class="avatar" data-icon="user"></span><span id="account-name">本机听众</span><span class="account-dot"></span></button>
+      <button class="app-memory" data-settings-tab="visual" title="查看 Earloom 各进程工作集">工作集 · 统计中</button><button id="effects-quick" class="effects-quick" aria-pressed="true" title="切换立体交互">3D <span>已开启</span></button>
+      <button type="button" class="icon-btn browser-settings" data-settings-tab="" aria-label="设置" aria-haspopup="dialog" aria-controls="settings-dialog" title="设置"><span data-icon="settings"></span></button>
+      <button id="background-button" class="icon-btn desktop-only" aria-label="收起到托盘，音乐继续播放" title="收起到托盘，音乐继续播放" hidden><span data-icon="down"></span></button>
+      <button id="quit-button" class="icon-btn desktop-only" data-action="quit-app" aria-label="完全退出播放器，停止所有后台任务" title="完全退出播放器，停止所有后台任务" hidden><span data-icon="logout"></span></button>
+    </header>
+    <div id="view-content" class="content"></div>
+    <footer class="page-footer"><span>原声相伴，音乐随行。</span><span>Earloom <i>·</i> LOCAL FIRST</span></footer>
+  </main>
+  <section id="listening-scene" class="listening-scene" hidden aria-label="立体播放场景">
+
+    <div class="scene-world"><button id="scene-art" class="scene-art" aria-label="打开当前歌曲歌词详情"><span id="scene-art-image" class="scene-art-image"></span><span class="scene-art-gloss"></span></button><div id="scene-shelves" class="scene-shelves"></div></div>
+    <div class="scene-caption"><span class="eyebrow">NOW PLAYING</span><h1 id="scene-title">让音乐开始</h1><p id="scene-artist">你的音乐空间</p><button class="text-button" data-action="lyrics">打开歌词详情 <span data-icon="arrow"></span></button></div>
+  </section>
+  <section class="player-bar" aria-label="播放控制">
+    <div class="player-track">
+    <button id="now-art" class="now-art art art-0" aria-label="打开歌词舞台"><span data-icon="music"></span></button>
+    <div class="now-info"><button id="now-title" aria-label="打开歌词舞台">让音乐开始</button><span id="now-artist">正在读取本地曲库…</span></div>
+    <button id="now-favorite" class="icon-btn favorite-player" aria-label="喜欢当前歌曲"><span data-icon="heart"></span></button>
+    </div>
+    <div class="transport"><div class="transport-buttons"><button id="playback-mode" class="mode-button" type="button" aria-label="顺序播放，点击切换模式"></button><button hidden id="shuffle" class="icon-btn subdued" aria-label="随机播放" aria-pressed="false"><span data-icon="shuffle"></span></button><button id="prev" class="icon-btn" aria-label="上一首"><span data-icon="prev"></span></button><button id="play" class="play-button" aria-label="播放"><span data-icon="play"></span></button><button id="next" class="icon-btn" aria-label="下一首"><span data-icon="next"></span></button><button id="desktop-lyrics-bar" class="icon-btn lyric-label-button" aria-label="显示桌面歌词" title="在桌面上显示悬浮歌词" aria-pressed="false"><span class="lyric-label">词</span></button><button hidden id="repeat" class="icon-btn subdued" aria-label="循环播放模式" title="顺序播放"><span data-icon="repeat"></span></button></div>
+    <div class="progress-row"><time id="elapsed">0:00</time><input id="seek" class="range" type="range" min="0" max="1000" value="0" aria-label="播放进度"><time id="duration">0:00</time></div></div>
+    <div class="player-extras"><button id="lyrics-button" class="icon-btn lyric-label-button" aria-label="打开歌词舞台" title="打开完整歌词与封面播放页"><span class="lyric-label">舞台</span></button><button id="volume-button" class="icon-btn" aria-label="静音"><span data-icon="volume"></span></button><input id="volume" class="range volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="音量"><button id="queue-button" class="icon-btn" aria-label="播放队列" aria-expanded="false" aria-controls="queue-drawer"><span data-icon="queue"></span></button></div>
+  </section>
+  <dialog id="account-dialog" class="dialog account-dialog"><button class="dialog-close icon-btn" data-close="account-dialog" aria-label="关闭"><span data-icon="close"></span></button><h2>账号中心</h2><div id="account-body"></div></dialog>
+  <dialog id="simple-dialog" class="dialog"><button class="dialog-close icon-btn" data-close="simple-dialog" aria-label="关闭"><span data-icon="close"></span></button><div id="simple-body"></div></dialog>
+  <dialog id="lyrics-dialog" class="lyrics-dialog" aria-label="歌词舞台">
+    <header class="lyrics-header"><button class="icon-btn" data-close="lyrics-dialog" aria-label="退出歌词舞台，返回大厅" autofocus><span data-icon="down"></span></button></header>
+    <div class="lyrics-stage">
+      <div class="lyrics-column">
+        <div class="stage-heading"><p id="stage-artist">属于你的音乐空间</p><h2 id="stage-title">让音乐开始</h2></div>
+        <div class="stage-lyric-content">
+          <div id="lyrics-lines" class="lyrics-lines"></div>
+          <div id="stage-lyric-fallback" class="stage-lyric-fallback" hidden>
+            <strong></strong><p></p>
+          </div>
+        </div>
+        <div id="stage-spectrum" aria-hidden="true" hidden><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div id="recognition-controls" hidden><p id="recognition-note" role="status"></p><button class="secondary" id="stop-recognition" hidden>停止识别</button><button class="secondary" id="retry-recognition" hidden>重新识别</button></div>
+      </div>
+      <div class="stage-lyric-tools">
+        <div id="stage-analysis" hidden><button class="text-button" data-action="analyse-current" title="对齐本地音频与原歌词的逐字时间">校准逐字</button></div>
+        <output id="stage-analysis-status" role="status"></output>
+        <button id="import-lyrics" class="text-button">导入 LRC 歌词</button>
+      </div>
+      <div class="stage-cover"><div id="stage-art" class="stage-art art art-0" aria-hidden="true"><div class="record"><div class="record-label">EL</div></div></div></div>
+    </div>
+    <div class="stage-transport-zone"><div class="stage-controls" role="group" aria-label="舞台播放控制">
+      <div class="stage-buttons">
+        <button id="stage-toggle" class="play-button" aria-label="播放"><span data-icon="play"></span></button>
+        <div class="stage-transport-center">
+          <button id="stage-prev" class="icon-btn" aria-label="上一首"><span data-icon="down"></span></button>
+          <b id="stage-control-title"><span>让音乐开始</span></b>
+          <button id="stage-next" class="icon-btn" aria-label="下一首"><span data-icon="down"></span></button>
+          <div class="stage-progress"><time id="stage-elapsed">0:00</time><input id="stage-seek" class="range" type="range" min="0" max="1000" value="0" aria-label="舞台播放进度"><time id="stage-duration">0:00</time></div>
+        </div>
+        <div class="stage-transport-tools">
+          <button id="stage-mode" class="mode-button" type="button" data-mode-icon-only aria-label="顺序播放，点击切换模式"></button>
+          <button id="desktop-lyrics" class="icon-btn lyric-label-button" aria-pressed="false" aria-label="桌面歌词" title="桌面歌词"><span class="lyric-label" aria-hidden="true">词</span></button>
+        </div>
+      </div>
+    </div></div>
+  </dialog>
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <header class="settings-header">
+      <h1 id="settings-title">设置</h1>
+      <button type="button" class="icon-btn settings-close" data-close="settings-dialog" aria-label="关闭设置" autofocus><span data-icon="close"></span></button>
+    </header>
+    <div id="settings-navigation"></div>
+    <div id="settings-content" class="settings-content" aria-busy="false"></div>
+    <svg class="settings-filter" width="0" height="0" aria-hidden="true">
+      <defs><filter id="settings-refraction" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".038 .065" numOctaves="1" seed="14" result="surface"/>
+        <feDisplacementMap in="SourceGraphic" in2="surface" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+      </filter></defs>
+    </svg>
+  </dialog>
+  <aside id="queue-drawer" class="queue-drawer" hidden><div class="queue-scroll"><div class="section-heading"><h2>正在播放 <small id="queue-count">0</small></h2><button id="close-queue" class="icon-btn" aria-label="关闭队列"><span data-icon="close"></span></button></div><div class="queue-mode-toolbar"><button class="mode-button" type="button" data-mode-cycle data-action="cycle-mode" aria-label="播放模式"></button></div><div id="queue-list"></div></div></aside>
+  <div id="transfer" class="transfer" hidden role="status"><span data-icon="devices"></span><div><strong id="transfer-name">准备传输</strong><progress id="transfer-progress" max="100" value="0"></progress><span id="transfer-detail"></span></div></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <input id="music-input" type="file" accept=".mp3,.flac,.m4a,.mp4,.aac,.ogg,.oga,.opus,.wav,.wave,.ape,.wma,.aif,.aiff,.aifc,.wv,.mka,.webm,.tta,.dsf,.dff,.mpc,.ac3,.eac3,.caf,.amr,.au,.bin,.cue,.lrc,.jpg,.jpeg,.png,.webp,.bmp,.gif,.tif,.tiff,.avif,.heif,.heic" multiple hidden>
+  <input id="folder-input" type="file" webkitdirectory directory multiple hidden>
+  <input id="cover-input" type="file" accept=".jpg,.jpeg,.png,.webp,.bmp,.gif,.tif,.tiff,.avif,.heif,.heic" hidden>
+  <input id="lyrics-input" type="file" accept=".lrc,.txt" hidden>
+  <audio id="audio" preload="metadata"></audio>
+  <script type="module" src="/startup-splash.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+/* One isolated focus surface. Backdrop buffers are capped independently of DPI. */
+.focus-stage{position:absolute;inset:0;z-index:5;overflow:hidden;background:#181b22;color:#f4f4f4;perspective:1300px;isolation:isolate}
+.focus-stage[hidden]{display:none!important}
+html[data-focus-through=true],html[data-focus-through=true] body,html[data-focus-through=true] .listening-scene,html[data-focus-through=true] .focus-stage,.focus-renderer-body.desktop-through{background:transparent!important}
+html[data-focus-through=true] .focus-stage::after,.focus-renderer-body.desktop-through::after{display:none!important}
+html[data-focus-through=true] .window-chrome,html[data-focus-through=true] .window-drag-zone,html[data-focus-through=true] .focus-back,html[data-focus-through=true] .ml-focus-panel-host,html[data-focus-through=true] .focus-controls{display:none!important}
+.focus-renderer-body.desktop-through .folia-original-background{display:none!important}
+.folia-inline-host{position:absolute;inset:0;z-index:0;pointer-events:none}
+html[data-focus-through=true].electron-shell body.desktop-shell{padding-top:0!important}
+.focus-colour-field,.focus-dot-field{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.focus-colour-field{image-rendering:auto}
+.focus-dot-field{opacity:.8}
+.focus-stage::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 35%,#090a1038);z-index:0}
+.focus-words{position:absolute;left:7%;right:7%;top:34%;min-height:22%;font-size:var(--focus-size,110px);line-height:1.24;font-weight:750;letter-spacing:.06em;text-align:left;z-index:1;transform:rotateY(-3deg);transform-style:preserve-3d;overflow-wrap:anywhere;text-wrap:balance;pointer-events:none}
+.focus-words span{display:inline-block;opacity:0;color:#e7e7e7;transform:translate3d(0,20px,-45px) rotateX(-18deg);transition:opacity .18s ease,transform .3s cubic-bezier(.18,.8,.2,1),color .15s,text-shadow .18s;transform-origin:50% 75%}
+.focus-words span.glyph-visible{opacity:1;transform:translate3d(0,var(--lift,0px),0) rotateZ(var(--arc,0deg))}
+.focus-words span.glyph-live{color:#fff;transform:translate3d(0,var(--lift,0px),22px) rotateZ(var(--arc,0deg)) scale(calc(1.03 + var(--audio-energy,0)*.1));text-shadow:0 0 16px #fff7,0 0 calc(22px + var(--audio-energy,0)*24px) #fff8}
+.focus-no-light .glyph-live{text-shadow:none!important}
+.focus-upcoming{position:absolute;left:15%;right:15%;bottom:15%;text-align:center;font-size:clamp(14px,1.35vw,23px);line-height:1.8;color:rgba(226,226,226,.15);pointer-events:none;z-index:1}
+.focus-upcoming p{margin:3px 0;color:rgba(226,226,226,.15)!important}
+.focus-waiting{position:absolute;left:0;right:0;top:45%;display:flex;justify-content:center;gap:18px;z-index:1}
+.focus-waiting[hidden],.focus-words[hidden]{display:none}
+.focus-waiting i{width:9px;height:9px;background:#f2f2f2;border-radius:50%;animation:focus-breathe 1.8s ease-in-out calc(var(--dot)*.16s) infinite}
+@keyframes focus-breathe{0%,100%{opacity:.2;transform:translateY(0)}50%{opacity:.85;transform:translateY(-5px)}}
+.focus-stage button{cursor:pointer;color:#eee;border:0;background:transparent;font:inherit;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.focus-stage svg{width:25px;height:25px}
+.focus-stage .focus-back{position:absolute;left:25px;top:30px;gap:10px;font-size:12px;color:#d2d2d2;background:#15171975;border-radius:25px;padding:12px 17px;z-index:5;opacity:.35;transition:opacity .2s}
+.focus-stage .focus-back:hover,.focus-stage .focus-back:focus-visible{opacity:1}
+.focus-timeline{position:absolute;right:5%;top:12%;bottom:19%;width:min(380px,45vw);overflow:auto;border-radius:22px;background:#17191aeb;padding:20px;z-index:5;contain:content}
+.focus-timeline button{display:block;width:100%;padding:12px;font-size:14px;text-align:left;line-height:1.6;color:#999}.focus-timeline button.current{color:#fff;background:#ffffff12;border-radius:12px}
+.focus-listening .scene-world,.focus-listening .scene-topline,.focus-listening .scene-caption,.focus-listening .scene-live-lyrics,.focus-listening .scene-audio-glow,.focus-listening .player-bar,.focus-listening .queue-drawer{display:none!important}
+.focus-listening .listening-scene{background:#15191b}
+.focus-listening>.sidebar,.focus-listening>main{display:none!important}
+.focus-toggle{font-size:11px;border-radius:999px;background:#17261ed9}
+#focus-preference{background:#15251d;color:#cde4d5;border:1px solid #829e8740;border-radius:12px;padding:12px}
+.focus-reduced .glyph-live{transform:rotateZ(var(--arc,0deg));text-shadow:0 0 15px #fff6}
+.focus-reduced .focus-waiting i{animation:none}
+@media(max-width:850px){.focus-words{top:35%;left:8%;right:8%}.focus-upcoming{bottom:20%}}
+@media(prefers-reduced-motion:reduce){.focus-words span{transition:none}.focus-words .glyph-live{transform:none}.focus-waiting i{animation:none}}
+/* Dedicated high-quality stage; these layers exist only while it is selected. */
+.focus-stage{font-family:"Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",sans-serif}
+.focus-words{top:37%;font-weight:900;letter-spacing:.055em;line-height:1.35;transform:perspective(1400px) rotateX(var(--scene-y,0deg)) rotateY(calc(-2deg + var(--scene-x,0deg)));transition:none;text-wrap:balance}
+.focus-words span{color:#ececec;transform:translate3d(0,16px,-20px) rotateX(-12deg) scale(.94);transition:opacity .065s linear,transform .14s cubic-bezier(.2,.8,.2,1),color .08s,text-shadow .08s;will-change:auto}
+.focus-words span.glyph-visible{transform:translate3d(0,calc(var(--lift,0px) - var(--audio-bass,0)*2px),0) rotateZ(var(--arc,0deg))}
+.focus-words span.glyph-live{color:#fff;transform:translate3d(0,calc(var(--lift,0px) - 4px - var(--audio-bass,0)*5px),35px) rotateZ(var(--arc,0deg)) scale(calc(1.12 + var(--audio-energy,0)*.13 + var(--audio-hit,0)*.08));text-shadow:0 0 13px #fffa,0 0 calc(30px + var(--audio-energy,0)*35px) #fff8}
+.focus-paused .focus-waiting i{animation-play-state:paused}
+.focus-upcoming{bottom:14.5%;font-size:clamp(14px,1.35vw,23px);filter:blur(.55px)}
+@media(prefers-reduced-motion:reduce){.focus-words{transform:none}.focus-words span,.focus-words span.glyph-visible,.focus-words span.glyph-live{transform:none!important;transition:none}}
+
+.focus-upcoming{bottom:calc(4% + 110px)}
+.focus-words span.glyph-visible{transform:translate3d(0,calc(var(--lift,0px) + var(--float,0px) - var(--audio-bass,0)*2px),0) rotateZ(calc(var(--arc,0deg) + var(--wobble,0deg)))}
+.focus-words span.glyph-live{transform:translate3d(0,calc(var(--lift,0px) + var(--float,0px) - 4px - var(--audio-bass,0)*5px),35px) rotateZ(calc(var(--arc,0deg) + var(--wobble,0deg))) scale(calc(1.12 + var(--audio-energy,0)*.13 + var(--audio-hit,0)*.08))}
+/* Lyric entry leads; beat response is a small accent, not a loudness-driven shake. */
+.focus-words span{transition:opacity .075s linear,transform .22s cubic-bezier(.2,.8,.2,1),color .12s,text-shadow .18s}
+.focus-words span.glyph-visible{transform:translate3d(0,calc(var(--lift,0px) + var(--float,0px)),0) rotateZ(calc(var(--arc,0deg) + var(--wobble,0deg)))}
+.focus-words span.glyph-live{transform:translate3d(0,calc(var(--lift,0px) + var(--float,0px) - 2px - var(--audio-hit,0)*2px),24px) rotateZ(calc(var(--arc,0deg) + var(--wobble,0deg))) scale(calc(1.07 + var(--audio-hit,0)*.045));text-shadow:0 0 12px #fff9,0 0 calc(24px + var(--audio-energy,0)*12px) #fff7}
+/* Source-derived Folia stage: isolated from the ordinary MineLink player. */
+.folia-focus-root{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;font-family:system-ui,"Microsoft YaHei",sans-serif}
+.folia-focus-root .absolute{position:absolute}.folia-focus-root .relative{position:relative}.folia-focus-root .inset-0{inset:0}.folia-focus-root .overflow-hidden{overflow:hidden}.folia-focus-root .inline-block{display:inline-block}.folia-focus-root .block{display:block}.folia-focus-root .origin-center{transform-origin:center}.folia-focus-root .whitespace-nowrap{white-space:nowrap}.folia-focus-root .pointer-events-none{pointer-events:none}.folia-focus-root .z-10{z-index:10}.folia-focus-root .z-0{z-index:0}.folia-focus-root .select-none{user-select:none}
+.folia-classic{position:absolute;inset:14% 7% 26%;display:flex;align-items:center;justify-content:center;perspective:1000px}
+.folia-classic-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;width:100%;gap:.65em 0;line-height:1.5;min-height:220px;perspective:1000px;padding:30px 0}
+.folia-subtitles{position:absolute;left:15%;right:15%;bottom:22%;text-align:center;color:#ffffff65;font-size:clamp(15px,1.6vw,24px);line-height:1.7}.folia-subtitles p{margin:6px}
+.folia-timing-note{position:absolute;left:7%;bottom:13%;font-size:11px;color:#ffffff70}.folia-interlude{font-size:clamp(28px,5vw,64px);font-weight:700;color:#ffffffe0}
+.folia-source .focus-words,.folia-source .focus-upcoming,.folia-source .focus-waiting{display:none!important}.folia-no-glow span[aria-hidden="true"].absolute.inset-0{display:none}.folia-load-error::before{content:'专注模块加载失败，请退出专注模式后重试';position:absolute;top:45%;left:20%;color:white;z-index:10}
+.folia-focus-root .border-1{border:1px solid}.folia-focus-root .rounded-full{border-radius:9999px}.folia-focus-root .aspect-square{aspect-ratio:1}.folia-focus-root .top-1\/2{top:50%}.folia-focus-root .left-1\/2{left:50%}
+/* Paper's injected stylesheet is blocked by the local CSP, so serve its mount rules here. */
+.folia-focus-root [data-paper-shader]{isolation:isolate;position:relative}
+.folia-focus-root [data-paper-shader] canvas{contain:strict;display:block;position:absolute;inset:0;z-index:-1;width:100%;height:100%;border-radius:inherit}
+.folia-classic-line{justify-content:center}
+/* Incoming and outgoing lines share one stage. Do not put them beside each other in flex flow.
+   AnimatePresence popLayout injects a style tag, blocked by this application's CSP. */
+.folia-classic-line{position:absolute;inset:0;width:auto;box-sizing:border-box}
+/* Keep animated glyphs on compositor layers instead of rasterizing each intermediate scale. */
+.folia-focus-root .will-change-transform{will-change:transform}
+.folia-classic-line{will-change:transform,opacity}
+/* These options belong exclusively to the mounted focus surface. */
+.folia-simple-background{position:absolute;inset:0;overflow:hidden}.folia-simple-background img{width:100%;height:100%;object-fit:cover;filter:blur(34px) saturate(1.25);transform:scale(1.12)}.folia-simple-background.cover:after{content:'';position:absolute;inset:0;background:#08101666}
+.folia-readable,.folia-still{position:absolute;inset:16% 9% 26%;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;line-height:1.55;color:#f6f6f6;text-wrap:balance}.folia-readable-line{white-space:pre-wrap}.folia-readable span{color:#ffffff68;transition:color .14s}.folia-readable span.sung{color:#f8fffd}.focus-no-light .folia-readable span.sung{text-shadow:none}.focus-stage:not(.focus-no-light) .folia-readable span.sung{text-shadow:0 0 16px #caffdf55}
+.folia-still{flex-direction:column;gap:.4em}.folia-still p{margin:0;opacity:.4;font-size:.55em;max-width:100%;overflow-wrap:anywhere}.folia-still p.current{font-size:1em;opacity:1}
+.folia-focus-frame{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;z-index:0;background:transparent}.focus-stage .folia-focus-frame{pointer-events:auto}.focus-renderer-body{margin:0;width:100vw;height:100vh;perspective:none}
+
+.folia-hide-upcoming .folia-upcoming-lines{display:none!important}
+
+
+.focus-asset-item{min-width:0}.focus-asset-item button{width:100%;font-size:11px}.focus-asset-item [data-focus-asset-remove]{opacity:.65;padding:4px}
+
+.focus-analysis-status:empty{display:none}
+
+
+.focus-controls{position:absolute;inset:0;z-index:4;pointer-events:none}
+.focus-stage :is(.focus-back,.ml-focus-panel-host),
+body.focus-listening > .window-chrome{
+ transition:opacity 260ms ease-out,scale 260ms ease-out,visibility 0s;
+}
+.focus-stage.focus-chrome-idle .focus-back,
+body.focus-cursor-idle > .window-chrome{
+ opacity:0;scale:.97;visibility:hidden;pointer-events:none;
+ transition:opacity 260ms ease-out,scale 260ms ease-out,visibility 0s 260ms;
+}
+html.folia-cursor-idle,html.folia-cursor-idle *,
+html:not([data-focus-through=true]):has(body:is(.roaming-chrome-idle,.focus-cursor-idle)),
+html:not([data-focus-through=true]) body:is(.roaming-chrome-idle,.focus-cursor-idle),
+html:not([data-focus-through=true]) body:is(.roaming-chrome-idle,.focus-cursor-idle) *{cursor:none!important}
+body.focus-cursor-idle .focus-controls:hover{cursor:auto!important}
+@media(prefers-reduced-motion:reduce){
+ .focus-stage :is(.focus-controls,.focus-back,.ml-focus-panel-host),
+ body.focus-listening > .window-chrome{transition:none!important}
+}
+.focus-stage.focus-timeline-open .focus-controls{z-index:7}
+
+
+.ml-focus-panel-host{position:absolute;inset:0;z-index:6;pointer-events:none}

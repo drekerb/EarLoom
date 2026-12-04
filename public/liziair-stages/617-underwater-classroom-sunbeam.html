@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>617 · 水底教室</title>
+<style>
+  html,body{margin:0;height:100%;background:#051c27;overflow:hidden}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block;background:#051c27}
+  #vign{position:fixed;inset:0;pointer-events:none;z-index:2;
+    background:
+      radial-gradient(ellipse at 50% 38%, rgba(90,220,240,0) 38%, rgba(1,20,29,.28) 78%, rgba(0,10,16,.66) 100%),
+      linear-gradient(180deg, rgba(110,235,255,.05), rgba(0,20,30,0) 38%, rgba(0,10,16,.18))}
+  #reticle{position:fixed;inset:2.4vh 2.4vw;pointer-events:none;z-index:4;
+    border:1px solid rgba(142,232,240,.045)}
+  #reticle:before,#reticle:after{content:"";position:absolute;width:26px;height:26px;
+    border-color:rgba(158,240,244,.26);border-style:solid;border-width:0}
+  #reticle:before{left:-1px;top:-1px;border-left-width:1px;border-top-width:1px}
+  #reticle:after{right:-1px;bottom:-1px;border-right-width:1px;border-bottom-width:1px}
+  #ret2{position:fixed;inset:2.4vh 2.4vw;pointer-events:none;z-index:4}
+  #ret2:before,#ret2:after{content:"";position:absolute;width:26px;height:26px;
+    border-color:rgba(255,214,162,.20);border-style:solid;border-width:0}
+  #ret2:before{right:-1px;top:-1px;border-right-width:1px;border-top-width:1px}
+  #ret2:after{left:-1px;bottom:-1px;border-left-width:1px;border-bottom-width:1px}
+  .hud{position:fixed;z-index:5;pointer-events:none;white-space:nowrap;
+    font:400 11px/1.45 "SF Mono","Consolas","PingFang SC","Microsoft YaHei",monospace;
+    letter-spacing:.18em;color:rgba(186,232,238,.46);text-shadow:0 0 14px rgba(0,0,0,.9)}
+  #tc{left:3.0vw;top:3.0vh;color:rgba(214,246,250,.70)}
+  #wm{right:3.0vw;top:3.0vh;max-width:56vw;overflow:hidden;text-overflow:ellipsis;
+    color:rgba(186,230,236,.42);letter-spacing:.13em}
+  #bl{left:3.0vw;bottom:3.0vh;color:rgba(186,230,236,.36)}
+  #br{right:3.0vw;bottom:2.8vh;text-align:right;color:rgba(186,230,236,.36)}
+  #br i{display:inline-block;width:24px;height:1px;background:rgba(186,230,236,.22);
+    vertical-align:3px;margin-left:9px}
+  #acDot{display:inline-block;width:7px;height:7px;border-radius:50%;
+    background:#8ee0e8;box-shadow:0 0 10px rgba(142,224,232,.9);vertical-align:0;margin-right:7px}
+  #acTxt{letter-spacing:.10em}
+  #prog{position:fixed;left:0;right:0;bottom:0;height:1px;z-index:5;pointer-events:none;
+    background:rgba(140,220,232,.06)}
+  #progFill{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);
+    background:linear-gradient(90deg,rgba(110,226,238,.42),rgba(255,196,126,.76));
+    box-shadow:0 0 10px rgba(255,196,126,.35)}
+  #empty{position:fixed;z-index:5;left:50%;top:67%;transform:translate(-50%,-50%);
+    text-align:center;opacity:0;transition:opacity .7s ease;pointer-events:none;
+    font:400 12px/1.9 "SF Mono","Consolas","PingFang SC","Microsoft YaHei",monospace;
+    letter-spacing:.44em;color:rgba(196,238,242,.44);text-shadow:0 0 20px rgba(0,0,0,.9)}
+  #empty b{display:block;margin-top:.8em;font-size:10px;letter-spacing:.30em;
+    color:rgba(196,238,242,.24);font-weight:400}
+  #empty.on{opacity:1}
+  @media (max-aspect-ratio: 3/4){
+    #wm{max-width:62vw}
+    .hud{font-size:9px;letter-spacing:.13em}
+    #empty{top:74%}
+  }
+  @media (prefers-reduced-motion: reduce){
+    #empty{transition:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="vign"></div>
+<div id="reticle"></div>
+<div id="ret2"></div>
+<div id="tc" class="hud">00:00:00</div>
+<div id="wm" class="hud">LIZI · 水底教室</div>
+<div id="bl" class="hud">617 · UNDERWATER CLASSROOM</div>
+<div id="br" class="hud"><span id="acDot"></span><span id="acTxt">CAUSTIC · ∞ BPM</span><i></i>f/2.0</div>
+<div id="prog"><i id="progFill"></i></div>
+<div id="empty"><span>NO LYRICS</span><b>617 · 水底教室</b></div>
+<script id="three-lib" src="617-underwater-classroom-sunbeam.js"></script>
+<script src="617-underwater-classroom-sunbeam-part2.js"></script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>304 · kidcore</title>
+<style>
+  /* 304 童核：本站笔迹统一用「站酷快乐体」（SIL OFL 1.1，7055 个字，woff2 约 836KB）。
+     为什么声明在 :root 前：@font-face 只写一次，--hand 在整张纸上引用它；
+     font-display:swap 让字体没下完/下载失败时先用原来的系统楷体顶上，不会白等。 */
+  
+  :root{
+    --accent: 255,120,90;
+    --paper:#f6efdd;
+    --rule: 150,178,214;
+    --pencil: 74,64,58;
+    --pad: clamp(10px, 2.1vmin, 26px);
+    --edge: clamp(40px, 7vw, 96px);
+    --lh: clamp(30px, 6.4vh, 54px);
+    --fs: clamp(20px, min(6.2vw, 5.5vh), 54px);
+    /* 站酷快乐体排第一；后面全是原来的系统手写/楷体链，只做兜底（缺字、字体没加载） */
+    --hand: "ZCOOL KuaiLe","Segoe Print","Bradley Hand","Comic Sans MS","KaiTi","Kaiti SC","STKaiti","Xingkai SC",cursive,serif;
+  }
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#141110}
+  #stage{position:fixed;inset:0;overflow:hidden;background:
+    radial-gradient(120% 100% at 50% 0%, #241d19 0%, #141110 62%, #0e0c0b 100%)}
+  #paper{
+    position:absolute;inset:var(--pad);border-radius:3px 6px 5px 4px;
+    background:
+      radial-gradient(90% 70% at 22% 8%, rgba(255,255,255,.55), rgba(255,255,255,0) 60%),
+      linear-gradient(178deg, #faf5e6 0%, var(--paper) 46%, #f1e8d3 100%);
+    box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 26px 60px -18px rgba(0,0,0,.72),
+                0 2px 0 rgba(0,0,0,.35);
+    overflow:hidden;
+    transform: rotate(-.26deg);
+  }
+  /* exercise-book rules */
+  #paper::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:repeating-linear-gradient(to bottom,
+      rgba(var(--rule),0) 0px, rgba(var(--rule),0) calc(var(--lh) - 1px),
+      rgba(var(--rule),.30) calc(var(--lh) - 1px), rgba(var(--rule),.30) var(--lh));
+    opacity:.85;
+    mix-blend-mode:multiply;
+  }
+  /* red margin + a faint second page edge */
+  #paper::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      linear-gradient(to right, transparent calc(var(--edge) - 1.4px), rgba(214,92,84,.5) calc(var(--edge) - 1.4px), rgba(214,92,84,.5) var(--edge), transparent var(--edge)),
+      radial-gradient(120% 90% at 100% 100%, rgba(120,92,54,.20), transparent 55%);
+    mix-blend-mode:multiply;
+  }
+  .holes{position:absolute;left:calc(clamp(10px,1.6vw,22px));top:8%;bottom:8%;width:14px;
+    display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;z-index:3}
+  .holes i{display:block;width:clamp(9px,1.2vw,15px);aspect-ratio:1;border-radius:50%;
+    background:#2b241f;
+    box-shadow:inset 0 2px 3px rgba(0,0,0,.75), inset 0 -1px 1px rgba(255,255,255,.14), 0 1px 1px rgba(255,255,255,.6)}
+  #art{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2;
+    transform-origin:50% 52%;will-change:transform}
+  #dyn{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2;pointer-events:none}
+  #masthead{position:absolute;z-index:4;left:calc(var(--edge,74px) + clamp(14px,2.4vw,34px));top:clamp(14px,3.4vh,34px);
+    display:flex;align-items:baseline;gap:.6em;max-width:min(52vw,620px);pointer-events:none}
+  /* 快乐体只有 400 一档，这里再用 600 会触发浏览器伪粗体、小字反而糊，所以降到 400 */
+  #masthead .no{font:400 clamp(11px,1.15vw,15px)/1 var(--hand);color:rgba(var(--pencil),.5);letter-spacing:.08em}
+  #masthead .song{font:clamp(13px,1.5vw,21px)/1.2 var(--hand);color:rgba(var(--pencil),.72);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:rotate(-.6deg)}
+  #masthead .song b{font-weight:400;border-bottom:1.5px solid rgba(var(--accent),.5);padding-bottom:1px}
+  #snap{position:absolute;z-index:4;right:clamp(12px,3vw,42px);top:clamp(10px,2.6vh,30px);
+    width:clamp(88px,13vw,168px);transform:rotate(3.4deg);pointer-events:none;
+    filter:drop-shadow(0 10px 14px rgba(60,40,20,.28))}
+  #snap .frame{background:#fffdf6;padding:6% 6% 16%;border-radius:2px;display:block}
+  #snap .frame img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#ded3bb;
+    filter:saturate(1.06) contrast(1.02)}
+  #snap .cap{position:absolute;left:8%;right:8%;bottom:3.4%;font:clamp(7px,.85vw,11px)/1 var(--hand);
+    color:rgba(var(--pencil),.55);white-space:nowrap;overflow:hidden;text-align:center}
+  #snap .tape{position:absolute;left:50%;top:-7%;width:56%;height:16%;transform:translateX(-50%) rotate(-3deg);
+    background:linear-gradient(100deg, rgba(255,255,255,.62), rgba(246,236,196,.72));
+    box-shadow:0 1px 2px rgba(0,0,0,.12);opacity:.9}
+  #lyrics{position:absolute;z-index:5;left:calc(var(--edge,74px) + clamp(16px,2.8vw,40px));
+    right:clamp(14px,4vw,64px);bottom:clamp(26px,6.4vh,74px);display:flex;flex-direction:column;
+    align-items:flex-start;justify-content:flex-end;gap:clamp(3px,1vh,10px);pointer-events:none}
+  #lyrics::before{content:"";position:absolute;left:-8%;right:-5%;top:-42%;bottom:-12%;z-index:-1;
+    background:linear-gradient(to bottom,
+      rgba(249,244,229,0) 0%, rgba(249,244,229,.55) 26%,
+      rgba(249,244,229,.88) 48%, rgba(249,244,229,.95) 100%);
+    pointer-events:none}
+  .ly{font-family:var(--hand);color:rgba(var(--pencil),.86);white-space:pre-wrap;
+    overflow-wrap:anywhere;word-break:break-word;line-height:1.42;
+    text-shadow:0 .5px 0 rgba(255,255,255,.35)}
+  .ly.prev,.ly.next{opacity:.40;font-size:calc(var(--fs)*.56);max-width:86%}
+  .ly:empty{display:none}
+  .ly.cur{font-size:var(--fs);max-width:100%;opacity:1}
+  .ly .u{position:relative;display:block;height:.075em;margin-top:.13em;width:100%;
+    background:rgba(var(--accent),.42);
+    border-radius:2px;transform:rotate(-.5deg) scaleX(0);transform-origin:0 50%}
+  .ly .u::after{content:"";position:absolute;left:.4%;right:1.2%;top:.11em;height:.045em;
+    background:rgba(var(--accent),.20);border-radius:2px;transform:rotate(.55deg)}
+  .ly .c{display:inline-block;white-space:pre;opacity:.20;line-height:1.06;
+    /* --jr/--jy 由 JS 按「行号+字序」算一次就固定：字略歪、基线略错，像手摆的，但绝不逐帧乱抖 */
+    transform:translateY(var(--jy,0em)) rotate(var(--jr,0deg));
+    transition:opacity .34s ease, color .34s ease, transform .4s cubic-bezier(.2,.9,.3,1)}
+  .ly .c.on{opacity:1}
+  /* 原来的未唱到倾斜 -.6° 保留，叠在每字自己的手写偏移上 */
+  .ly.anim .c{transform:translateY(calc(var(--jy,0em) + .06em)) rotate(calc(var(--jr,0deg) - 1.6deg))}
+  .ly.anim .c.on{transform:translateY(var(--jy,0em)) rotate(var(--jr,0deg))}
+  #grain{display:none}
+  #empty{position:absolute;z-index:6;left:calc(var(--edge) + clamp(18px,3vw,44px));bottom:clamp(30px,8vh,90px);
+    display:none;align-items:flex-end;gap:clamp(10px,2vw,26px);pointer-events:none;
+    padding:clamp(8px,2vh,26px) clamp(16px,4vw,54px) clamp(6px,1.6vh,20px) clamp(4px,1.2vw,16px);
+    background:radial-gradient(64% 130% at 26% 58%, rgba(249,244,229,.94), rgba(249,244,229,0) 72%)}
+  #empty .note{font:clamp(44px,7vw,92px)/.9 var(--hand);color:rgba(var(--accent),.65);
+    transform:rotate(-8deg);text-shadow:1px 2px 0 rgba(255,255,255,.6)}
+  #empty .txt{font:clamp(15px,2.2vw,26px)/1.5 var(--hand);color:rgba(var(--pencil),.78)}
+  #empty .txt small{display:block;font-size:.62em;color:rgba(var(--pencil),.42);letter-spacing:.06em}
+  @media (prefers-reduced-motion: reduce){
+    .ly .c{transition:opacity .12s linear}
+    /* 关掉入场倾斜动画，但保留静止的手写基线（静态偏移不是动效） */
+    .ly.anim .c,.ly.anim .c.on{transform:translateY(var(--jy,0em)) rotate(var(--jr,0deg))}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="paper">
+    <div class="holes"><i></i><i></i><i></i></div>
+    <canvas id="art"></canvas>
+    <canvas id="dyn"></canvas>
+    <header id="masthead">
+      <span class="no">no.304</span>
+      <span class="song"><b></b></span>
+    </header>
+    <aside id="snap" hidden>
+      <span class="tape"></span>
+      <span class="frame"><img id="cover" alt=""></span>
+      <span class="cap"></span>
+    </aside>
+    <div id="lyrics">
+      <div class="ly prev"></div>
+      <div class="ly cur"><span class="tx"></span><i class="u"></i></div>
+      <div class="ly next"></div>
+    </div>
+    <div id="empty">
+      <span class="note">♪</span>
+      <span class="txt">这首歌没有歌词<small>纯音乐</small></span>
+    </div>
+    <div id="grain"></div>
+  </div>
+</div>
+<script src="304-kidcore.js"></script>
+</body>
+</html>

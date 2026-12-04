@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import {deletionFiles,removeFiles} from '../lib/song-deletion.mjs';
+test('file deletion includes exact song lyrics, preserves shared covers and other songs',async()=>{const root=await mkdtemp(path.join(os.tmpdir(),'minelink-delete-'));try{for(const name of ['song.mp3','song.lrc','other.mp3','cover.jpg'])await writeFile(path.join(root,name),'test');const track={id:'a',local_path:path.join(root,'song.mp3')};const plan=await deletionFiles(track,[track],root);assert.deepEqual(plan.files.map(p=>path.basename(p)),['song.mp3','song.lrc']);await removeFiles(plan);await assert.rejects(readFile(track.local_path));assert.equal(await readFile(path.join(root,'cover.jpg'),'utf8'),'test');assert.equal(await readFile(path.join(root,'other.mp3'),'utf8'),'test');}finally{await rm(root,{recursive:true,force:true});}});
+test('shared physical audio cannot be deleted by removing one account record',async()=>{const track={id:'a',local_path:path.resolve('same.mp3')};const plan=await deletionFiles(track,[track,{...track,id:'b'}],'.');assert.equal(plan.shared,true);assert.deepEqual(plan.files,[]);});
+import {createHash} from 'node:crypto';
+test('registered exported lyrics can be removed, changed unrelated replacements are preserved',async()=>{const root=await mkdtemp(path.join(os.tmpdir(),'minelink-sidecars-'));try{const track={id:'a',local_path:path.join(root,'song.mp3')},file=path.join(root,'exported.lrc');await writeFile(track.local_path,'audio');await writeFile(file,'lyrics');const sidecar={path:file,hash:createHash('sha256').update('lyrics').digest('hex')};assert.ok((await deletionFiles(track,[track],root,[sidecar])).files.includes(file));await writeFile(file,'user changed lyrics');assert.ok(!(await deletionFiles(track,[track],root,[sidecar])).files.includes(file));}finally{await rm(root,{recursive:true,force:true});}});

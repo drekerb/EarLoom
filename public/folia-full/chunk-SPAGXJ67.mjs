@@ -1,0 +1,2 @@
+/* Folia original lyric styles (AGPL-3.0), chthollyphile/folia-major. Source and attribution: vendor/folia. Isolated MineLink host adapter. */
+var n=e=>{let t=2166136261;for(let r=0;r<e.length;r+=1)t^=e.charCodeAt(r),t=Math.imul(t,16777619);return t>>>0},u=(e,t)=>Math.imul((Math.trunc(e)^t)>>>0,2654435761)>>>0,i=(e,t,r)=>u(e+Math.imul(t+1,97),r)/4294967296,a=e=>{let t=typeof e=="number"?e>>>0:n(e);return()=>{t=t+1831565813|0;let r=Math.imul(t^t>>>15,1|t);return r=r+Math.imul(r^r>>>7,61|r)^r,((r^r>>>14)>>>0)/4294967296}};export{n as a,u as b,i as c,a as d};

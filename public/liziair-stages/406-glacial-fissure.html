@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>冰隙微光</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #04070a; overflow: hidden; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #scrim {
+    position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(120% 88% at 12% 88%, rgba(2,6,9,.74) 0%, rgba(2,6,9,.46) 36%, rgba(2,6,9,0) 74%);
+  }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #meta { position: absolute; left: 8vw; top: 8vh; opacity: .5; }
+  #song {
+    font: 300 12px/1.4 "Microsoft YaHei Light", "Microsoft YaHei", "PingFang SC", sans-serif;
+    letter-spacing: .24em; color: #a9cfdf; text-transform: uppercase;
+  }
+  #artist {
+    margin-top: .5em; font: 300 10px/1.4 "Microsoft YaHei Light", "PingFang SC", sans-serif;
+    letter-spacing: .18em; color: #6f9cb2;
+  }
+  #lyrics { position: absolute; left: 8vw; bottom: 13vh; width: min(58ch, 58vw); }
+  .row {
+    font-family: "Microsoft YaHei Light", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    font-weight: 300; letter-spacing: .05em; color: #eaf6fc;
+  }
+  .prev, .next {
+    font-size: clamp(13px, 1.45vw, 21px); line-height: 1.55;
+    color: rgba(146, 186, 208, .40);
+  }
+  .prev { margin-bottom: .7em; }
+  .next { margin-top: .7em; }
+  .cur {
+    font-size: clamp(24px, 3.9vw, 58px); line-height: 1.42;
+    color: #f2fbff; text-shadow: 0 2px 30px rgba(2, 7, 11, .92), 0 0 2px rgba(210, 240, 255, .35);
+    min-height: 1.4em; overflow-wrap: anywhere; word-break: break-word;
+  }
+  .ch {
+    white-space: pre; display: inline-block;
+    color: #a8c9da; opacity: .44;
+    transition: opacity .26s linear, color .26s linear, text-shadow .34s linear;
+  }
+  .ch.lit {
+    color: #f6fdff; opacity: 1;
+    text-shadow: 0 0 26px rgba(186, 230, 250, .40), 0 2px 26px rgba(2, 7, 11, .85);
+  }
+  @keyframes riseIn {
+    from { opacity: 0; transform: translateY(16px); filter: blur(7px); }
+    to { opacity: 1; transform: translateY(0); filter: blur(0); }
+  }
+  .cur.rise { animation: riseIn .62s cubic-bezier(.18, .72, .2, 1) both; }
+  #empty { position: absolute; left: 8vw; bottom: 15vh; display: none; }
+  .empty-mark {
+    font: 300 clamp(30px, 3.6vw, 54px)/1.2 "Microsoft YaHei Light", "PingFang SC", serif;
+    letter-spacing: .38em; color: rgba(228, 243, 250, .82);
+  }
+  .empty-note {
+    margin-top: 1.1em; font: 300 clamp(11px, 1.2vw, 14px)/1.6 "Microsoft YaHei Light", "PingFang SC", sans-serif;
+    letter-spacing: .2em; color: rgba(130, 172, 195, .55);
+  }
+  @media (max-width: 760px) {
+    #lyrics { left: 7vw; width: 86vw; bottom: 15vh; }
+    #meta { left: 7vw; top: 6vh; }
+    #empty { left: 7vw; bottom: 17vh; }
+    .prev, .next { font-size: clamp(12px, 3.2vw, 16px); }
+    .empty-mark { letter-spacing: .28em; }
+  }
+  @media (max-height: 520px) {
+    #lyrics { bottom: 9vh; }
+    .prev { margin-bottom: .35em; }
+    .next { margin-top: .35em; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="scrim"></div>
+<div id="hud">
+  <div id="meta"><div id="song"></div><div id="artist"></div></div>
+  <div id="lyrics">
+    <div class="row prev" id="rowPrev"></div>
+    <div class="row cur" id="rowCur"></div>
+    <div class="row next" id="rowNext"></div>
+  </div>
+  <div id="empty"><div class="empty-mark">无 词</div><div class="empty-note">只剩冰川底部的电流</div></div>
+</div>
+<script src="406-glacial-fissure.js"></script>
+</body>
+</html>

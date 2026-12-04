@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>629 · 运动路径</title>
+<style>
+  html,body{margin:0;height:100%;background:#fff;overflow:hidden;cursor:default}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .ui{position:fixed;pointer-events:none;font-family:"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;color:#8c8c8c}
+  #now{left:clamp(18px,2.2vw,38px);bottom:clamp(20px,2.6vh,34px);font-size:clamp(9px,.72vw,12px);letter-spacing:.22em;line-height:1.85;text-transform:uppercase}
+  #now b{display:block;font-weight:600;color:#3a3a3a;letter-spacing:.15em}
+  #clock{right:clamp(18px,2.2vw,38px);bottom:clamp(20px,2.6vh,34px);font:500 clamp(9px,.7vw,11px)/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;color:#b0b0b0}
+  #bar{position:fixed;left:0;right:0;bottom:0;height:1px;background:rgba(0,0,0,.08);pointer-events:none}
+  #bar i{display:block;height:100%;width:0;background:#0b0b0b;opacity:.5}
+  #fb{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;
+      font:800 clamp(22px,3.6vw,56px)/1.4 "PingFang SC","Microsoft YaHei",sans-serif;color:#0b0b0b;padding:0 8vw;background:#fff}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="now" class="ui"><b id="ttl"></b><span id="art"></span></div>
+<div id="clock" class="ui">00:00</div>
+<div id="bar"><i></i></div>
+<div id="fb"></div>
+<script src="629-motion-path.js"></script>
+<script src="629-motion-path-part2.js"></script>
+</body>
+</html>

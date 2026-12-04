@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh"><head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>580 · 丝绒歌剧院</title>
+<style>
+  html,body{margin:0;height:100%;background:#080103;overflow:hidden}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block;background:#080103;outline:none}
+  .hud{position:fixed;inset:0;pointer-events:none;user-select:none;
+       font-family:"SF Mono","Consolas","PingFang SC","Microsoft YaHei",monospace;
+       color:rgba(240,214,160,.55)}
+  .tc{position:absolute;left:3.2vw;top:3.6vh;font-size:clamp(9px,1vw,12px);letter-spacing:.18em;color:rgba(246,225,178,.55)}
+  .wm{position:absolute;right:3.2vw;top:3.6vh;font-size:clamp(9px,1vw,12px);letter-spacing:.22em;color:rgba(246,225,178,.36);
+      max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+  .bl{position:absolute;left:3.2vw;bottom:3.4vh;font:italic 400 clamp(9px,1vw,12px)/1.2 Georgia,"Times New Roman",serif;
+      letter-spacing:.26em;color:rgba(216,173,108,.34)}
+  .br{position:absolute;right:3.2vw;bottom:3.4vh;font-size:clamp(8px,.9vw,11px);letter-spacing:.26em;color:rgba(216,173,108,.3);text-align:right}
+  .corner{position:absolute;width:18px;height:18px;border:1px solid rgba(214,172,104,.22)}
+  .c1{left:2.2vw;top:2.5vh;border-right:0;border-bottom:0}
+  .c2{right:2.2vw;top:2.5vh;border-left:0;border-bottom:0}
+  .c3{left:2.2vw;bottom:2.5vh;border-right:0;border-top:0}
+  .c4{right:2.2vw;bottom:2.5vh;border-left:0;border-top:0}
+  .cross{position:absolute;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%);opacity:.14}
+  .cross:before,.cross:after{content:"";position:absolute;background:rgba(255,232,186,.9)}
+  .cross:before{left:8px;top:0;width:1px;height:17px}
+  .cross:after{top:8px;left:0;height:1px;width:17px}
+  #empty{position:absolute;left:50%;bottom:15vh;transform:translateX(-50%);
+         font:italic 400 clamp(13px,1.5vw,20px)/1.4 Georgia,"Times New Roman","Songti SC",serif;
+         letter-spacing:.34em;color:rgba(240,208,146,.5);opacity:0;transition:opacity 1.2s ease;
+         white-space:nowrap;text-shadow:0 0 24px rgba(255,190,90,.35)}
+  #empty.on{opacity:1}
+  .vig{position:absolute;inset:0;background:
+       radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 40%,rgba(0,0,0,.42) 100%),
+       linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 72%,rgba(0,0,0,.5))}
+</style></head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud">
+  <div class="vig"></div>
+  <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
+  <div class="cross"></div>
+  <div class="tc" id="tc">00:00:00</div>
+  <div class="wm" id="wm">LIZI · 丝绒歌剧院</div>
+  <div class="bl">RED VELVET THEATER · OP.580</div>
+  <div class="br">NO.580</div>
+  <div id="empty">— 今夜无词 · 静候帷幕 —</div>
+</div>
+
+<script id="three-lib" src="580-red-velvet-theater-curtain.js"></script>
+<script src="580-red-velvet-theater-curtain-part2.js"></script>
+</body></html>
