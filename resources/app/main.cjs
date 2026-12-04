@@ -45,7 +45,7 @@ function friendlyMessage(error) {
     ? '检测到运行组件或文件缺失。请重新下载并解压完整 ZIP 文件夹，确认没有单独移动 EXE。'
     : '请保留完整解压目录，并检查 error_log.txt 中的脱敏错误信息。';
   return [
-    'MineLink 桌面版启动或运行失败。',
+    'EarLoom 桌面版启动或运行失败。',
     explanation,
     '程序会在错误提示显示约 6 秒后退出；日志保存在程序 EXE 同级的 error_log.txt。',
     '',
@@ -70,7 +70,7 @@ function fatal(error) {
   const safeError = redact(error?.stack || error);
   const content = [
     new Date().toISOString(),
-    'MineLink desktop runtime error',
+    'EarLoom desktop runtime error',
     'Node=' + process.version,
     'Electron=' + String(process.versions?.electron || 'unknown'),
     'Platform=' + process.platform + '/' + process.arch,
@@ -83,7 +83,7 @@ function fatal(error) {
     appendBoundedLog(logPath, content);
   } catch {
     try {
-      const fallback = path.join(os.tmpdir(), 'MineLink');
+      const fallback = path.join(os.tmpdir(), 'EarLoom');
       fs.mkdirSync(fallback, { recursive: true });
       logPath = path.join(fallback, 'error_log.txt');
       appendBoundedLog(logPath, content);
@@ -93,7 +93,7 @@ function fatal(error) {
   }
 
   try {
-    electron.dialog.showErrorBox('MineLink 无法继续运行', friendlyMessage(error));
+    electron.dialog.showErrorBox('EarLoom 无法继续运行', friendlyMessage(error));
   } catch {
     // The exit timer still keeps the process available for several seconds.
   }

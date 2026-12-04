@@ -102,10 +102,10 @@ jobs:
       - name: Upload the Windows ZIP and SHA-256 file
         uses: actions/upload-artifact@v4
         with:
-          name: MineLink-Windows-x64
+          name: EarLoom-Windows-x64
           path: |
-            dist/MineLink-Windows-x64.zip
-            dist/MineLink-Windows-x64.zip.sha256
+            dist/EarLoom-Windows-x64.zip
+            dist/EarLoom-Windows-x64.zip.sha256
           if-no-files-found: error
           compression-level: 0
 
@@ -122,15 +122,15 @@ jobs:
       - name: Download Windows release files
         uses: actions/download-artifact@v4
         with:
-          name: MineLink-Windows-x64
+          name: EarLoom-Windows-x64
           path: release-assets
       - name: Create or update the desktop GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
-          name: MineLink ${{ github.event.inputs.tag_name || github.ref_name }}
+          name: EarLoom ${{ github.event.inputs.tag_name || github.ref_name }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
-            release-assets/MineLink-Windows-x64.zip
-            release-assets/MineLink-Windows-x64.zip.sha256
+            release-assets/EarLoom-Windows-x64.zip
+            release-assets/EarLoom-Windows-x64.zip.sha256

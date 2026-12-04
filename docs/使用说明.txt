@@ -1,9 +1,9 @@
-MineLink 桌面版（Windows x64）使用说明
+EarLoom 桌面版（Windows x64）使用说明
 
 【最重要】
-1. 必须先解压整个 MineLink-Windows-x64.zip。
+1. 必须先解压整个 EarLoom-Windows-x64.zip。
 2. 必须保留解压后的“音乐软件”文件夹及其全部子文件和子目录。
-3. 进入“音乐软件”文件夹后，再双击 MineLink.exe。
+3. 进入“音乐软件”文件夹后，再双击 EarLoom.exe。
 4. 不要只把 exe 单独拖出来、复制到其他目录或只保留 exe。程序需要同目录的 Electron、Node.js、Windows 原生组件、Python onedir 辅助程序、VC++ DLL、Whisper 模型和资源文件。
 5. 请将整个文件夹放在当前用户可写入的位置。首次启动会在程序目录旁创建 data 文件夹，保存本机设置、账号资料、导入信息和缓存。
 
@@ -15,10 +15,10 @@ MineLink 桌面版（Windows x64）使用说明
 - 在线目录、歌词和下载功能需要网络，并受第三方服务、账号权限、地区和版权限制。
 
 故障排查
-1. 检查是否完整解压 ZIP，且 MineLink.exe 仍位于“音乐软件”文件夹内。
+1. 检查是否完整解压 ZIP，且 EarLoom.exe 仍位于“音乐软件”文件夹内。
 2. 确认 .NET Framework 4.8 和 WebView2 Runtime 已安装。
 3. 用 CMD 把 exe 拖进去回车，看报错。
-4. 查看 MineLink.exe 同级的 error_log.txt。日志经过常见本地路径、邮箱、IP 和凭证字段脱敏；发送给他人前仍请再次检查。
+4. 查看 EarLoom.exe 同级的 error_log.txt。日志经过常见本地路径、邮箱、IP 和凭证字段脱敏；发送给他人前仍请再次检查。
 5. 从可信 Release 下载，并用附带的 .sha256 文件核对 ZIP 哈希。
 
 隐私和数据
@@ -27,5 +27,5 @@ MineLink 桌面版（Windows x64）使用说明
 - 内置 Whisper 模型在本机处理本地音频。在线搜索、歌词和下载会连接对应第三方服务。
 
 许可提示
-- MineLink 代码按 AGPL-3.0-only 发布，第三方依赖保留各自许可证。
+- EarLoom 代码按 AGPL-3.0-only 发布，第三方依赖保留各自许可证。
 - 随包 musicdl 2.14.2 组件采用 PolyForm Noncommercial 1.0.0。该组件的许可范围需要单独确认；不应据此宣称整个组合包可以不受限制地商业使用或再分发。

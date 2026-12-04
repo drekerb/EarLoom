@@ -4,7 +4,7 @@
 
 LX JS 使用已有歌曲平台搜索，然后选择该音源下载。MusicFree JS 同时加入在线音乐来源列表，可搜索其自己的歌曲，下载工具选择同名音源。下载记录保存音源名称，沿用现有文件删除流程。
 
-可导入：LX/MusicFree JS、MusicFree JSON订阅、TXT脚本地址清单、MineLink JSON/XML接口配置。不同软件相同扩展名不代表协议一致；不兼容格式、PY程序、纯歌词插件会显示明确原因，不执行Python。每个文件2MB，多选上限10，订阅每次20，当前账号上限100。
+可导入：LX/MusicFree JS、MusicFree JSON订阅、TXT脚本地址清单、EarLoom JSON/XML接口配置。不同软件相同扩展名不代表协议一致；不兼容格式、PY程序、纯歌词插件会显示明确原因，不执行Python。每个文件2MB，多选上限10，订阅每次20，当前账号上限100。
 
 状态包括可用、音源无效、暂时无法连接、需要授权、限流、格式或功能不支持。失败项保留识别结果，可以重新检测或移除。一次样例验证成功不保证全曲库可用。
 
@@ -18,7 +18,7 @@ LX JS 使用已有歌曲平台搜索，然后选择该音源下载。MusicFree J
 
 证据：诊断数据/custom-source-api-1030.json、custom-source-musicfree-1030.json、custom-source-import-ui-1030.jpg、custom-sources-tests-1030.txt。正式恢复及数据核对见任务续接与验收清单最终条目。
 
-## MineLink JSON接口格式
+## EarLoom JSON接口格式
 
 ```json
 {"format":"minelink-source-v1","name":"我的音源","platforms":["kg","wy"],"resolve":{"url":"https://你的服务/resolve?source={source}&id={id}&quality={quality}","result":{"url":"data.url","format":"data.format"}}}
