@@ -1,0 +1,77 @@
+name: Bug 报告
+description: 安装失败、闪退、功能异常
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        信息填得越全，排查越快。带 `*` 的必须填。
+
+        **错误日志在哪：**
+        - 安装版：`%APPDATA%\EarLoom\error_log.txt`
+        - 便携版：解压目录下的 `error_log.txt`
+
+        可以在文件资源管理器地址栏直接粘贴上面的路径打开。
+
+  - type: input
+    id: version
+    attributes:
+      label: EarLoom 版本
+      description: 应用内「设置 → 关于」可以看到，或在安装目录的文件属性里
+      placeholder: 例如 1.0.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install_type
+    attributes:
+      label: 安装方式
+      options:
+        - exe 安装版（Setup.exe）
+        - zip 便携版（解压即用）
+        - 从源码运行
+    validations:
+      required: true
+
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows 版本
+      description: 按 Win + R 输入 winver 可以看到
+      options:
+        - Windows 11
+        - Windows 10 22H2（19045）
+        - Windows 10 更早版本
+        - 不确定
+    validations:
+      required: true
+
+  - type: textarea
+    id: symptom
+    attributes:
+      label: 现象
+      description: 发生了什么？你期望它怎么样？
+      placeholder: 例如：双击桌面图标后没有任何窗口出现，任务管理器里能看到 EarLoom 进程
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤（可选）
+      placeholder: |
+        1. 打开 EarLoom
+        2. 点击……
+        3. 出现……
+    validations:
+      required: false
+
+  - type: textarea
+    id: log
+    attributes:
+      label: 错误日志（可选，但强烈建议）
+      description: 把 error_log.txt 最后 20 行贴进来。不要贴 Cookie、账号密码、完整下载链接。
+      render: text
+    validations:
+      required: false
