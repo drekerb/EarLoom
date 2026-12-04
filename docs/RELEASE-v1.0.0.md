@@ -12,22 +12,46 @@ Windows 桌面音乐播放器，支持本地曲库、在线音源、桌面歌词
 
 | 文件 | 大小 | 说明 |
 |---|---|---|
-| `Earloom-1.0.0-Windows-x64-Setup.exe` | 约 1.46 GB | 安装版，推荐 |
-| `Earloom-1.0.0-Windows-x64-Setup.exe.sha256` | <1 KB | 校验文件 |
+| `Earloom-1.0.0-Windows-x64-Setup.exe` | 1,529,747,813 字节（约 1.46 GB） | **安装版，推荐**。走标准安装流程，生成开始菜单和桌面快捷方式，写入卸载信息 |
+| `Earloom-1.0.0-Windows-x64-Setup.exe.sha256` | 103 字节 | 安装版校验文件 |
+| `EarLoom-1.0.0-Windows-x64-Portable.zip` | 1,457,267,143 字节（约 1.39 GB） | **绿色免安装版，备用**。解压即用，不写注册表、不进开始菜单，适合安装版出问题或不想改动系统时使用 |
+| `EarLoom-1.0.0-Windows-x64-Portable.zip.sha256` | 106 字节 | 便携版校验文件 |
 
-SHA-256：
+两个版本功能完全相同，装哪个都行。**首选安装版**；安装版装不上（公司电脑限制、无管理员权限、杀软拦截安装器）时再用便携版。
+
+### 校验值
+
+安装版 `Earloom-1.0.0-Windows-x64-Setup.exe`：
 
 ```
-142E7EE5304EA3AAFD5572107C4BAD957D78F1F74840AE359AEB9334405AE687
+SHA256 = 142E7EE5304EA3AAFD5572107C4BAD957D78F1F74840AE359AEB9334405AE687
+大小   = 1,529,747,813 字节
 ```
 
-文件大小：1,529,747,813 字节（约 1.46 GB）
+便携版 `EarLoom-1.0.0-Windows-x64-Portable.zip`：
+
+```
+SHA256 = C8818FCD3CE1F67C6A083EB9EA77C2F9ED9CDB515246F6108CC3238233EB5907
+大小   = 1,457,267,143 字节
+```
 
 校验方法（下载后在本机执行，输出的值应与上面完全一致）：
 
 ```powershell
 certutil -hashfile "Earloom-1.0.0-Windows-x64-Setup.exe" SHA256
+certutil -hashfile "EarLoom-1.0.0-Windows-x64-Portable.zip" SHA256
 ```
+
+值对不上就说明下载过程中文件损坏了，请重新下载，不要继续安装。
+
+### 怎么用便携版
+
+1. 把 `EarLoom-1.0.0-Windows-x64-Portable.zip` 解压到任意目录，**路径不要带特殊字符**，也不建议放在 C 盘根目录。
+   - 注意：解压后是 **87,132 个文件、约 3.7 GB**，请预留 5 GB 空间，并**确认解压工具没有「只解压部分文件」或「跳过小文件」**（用 Windows 自带的「全部解压缩」或 7-Zip 均可）。
+2. 进入解压出来的文件夹，双击 `Earloom.exe` 启动。
+3. 想要快捷方式：右键 `Earloom.exe` → 发送到 → 桌面快捷方式。
+4. 卸载：直接删掉整个文件夹即可，不会留下注册表残留。
+   - 注意：用户数据（曲库索引、设置、缓存）默认在 `%APPDATA%\Earloom`，想彻底清干净需要手动删除这个目录。
 
 国内直连 GitHub 较慢，可用网盘分流（如有）：
 
