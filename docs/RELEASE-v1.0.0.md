@@ -1,6 +1,6 @@
-# EarLoom 1.0.0 Windows 版
+# 音乐播放器 EarLoom 1.0.0 · Windows x64
 
-Windows 桌面音乐播放器，支持本地曲库、在线音源、桌面歌词、任务栏歌词、可视化舞台。
+音乐播放器 EarLoom 正式发布——打开就听，不用折腾。本地曲库、在线音源、桌面歌词、任务栏歌词、可视化舞台全在同一个窗口里；Electron、Node、Python、VC++ 运行库全部内置，一台什么都没装过的 Windows 电脑，双击也能跑起来。
 
 - 版本：`1.0.0`
 - 平台：Windows x64
