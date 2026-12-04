@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>557 · 千禧液态气球</title>
+<style>
+  :root{
+    --accent:#ff5cd2;
+    --accent-soft:rgba(255,92,210,.55);
+    --chrome:linear-gradient(180deg,#ffffff 0%,#eef9ff 9%,#b8c9e0 25%,#66748f 39%,#151325 49%,#939fb8 56%,#f5fdff 67%,#ffffff 73%,#c7e7ff 81%,#ffd9f6 91%,#ffffff 100%);
+    --irid:linear-gradient(105deg,#ff3ec9 0%,#7be9ff 23%,#d6ff45 45%,#b06bff 65%,#ff8ad8 84%,#9ef7ff 100%);
+  }
+  html,body{margin:0;height:100%;background:#05020c;overflow:hidden;}
+  #stage{position:fixed;inset:0;background:
+    radial-gradient(70% 60% at 22% 20%, rgba(255,62,200,.22), transparent 60%),
+    radial-gradient(60% 55% at 82% 78%, rgba(50,220,255,.18), transparent 60%),
+    radial-gradient(80% 80% at 50% 110%, rgba(140,255,70,.10), transparent 60%),
+    #05020c;}
+  #gl{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  #vignette{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(125% 90% at 50% 44%, rgba(0,0,0,0) 30%, rgba(6,1,16,.30) 72%, rgba(3,0,10,.80) 100%);}
+  #ui{position:absolute;inset:0;pointer-events:none;overflow:hidden;color:#fff;
+    font-family:"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;}
+
+  /* ---------- chrome text ---------- */
+  .chrome{
+    background-image:var(--chrome);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    -webkit-text-fill-color:transparent;
+    -webkit-text-stroke:2px rgba(36,14,58,.66);
+    filter:drop-shadow(0 3px 0 #2a0f45) drop-shadow(0 9px 22px rgba(0,0,0,.62)) drop-shadow(0 0 34px var(--accent-soft));
+    font-weight:900;
+  }
+  .ch{
+    position:relative;display:inline-block;vertical-align:baseline;
+    background-image:var(--chrome);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    -webkit-text-fill-color:transparent;
+    -webkit-text-stroke:1.5px rgba(38,16,62,.60);
+    filter:drop-shadow(0 2px 0 #341a55) drop-shadow(0 5px 0 #1d0f34) drop-shadow(0 10px 18px rgba(0,0,0,.55)) drop-shadow(0 0 22px var(--accent-soft));
+    font-weight:900;
+    will-change:transform,opacity;
+    transform-origin:50% 78%;
+    letter-spacing:.01em;
+  }
+  .ch::after{
+    content:attr(data-c);
+    position:absolute;left:0;top:0;width:100%;height:100%;
+    background-image:var(--irid);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    -webkit-text-fill-color:transparent;
+    -webkit-text-stroke:0;
+    opacity:.34;
+    mix-blend-mode:screen;
+    pointer-events:none;
+    transform:translate(-.018em,-.022em);
+  }
+
+  /* ---------- lyrics ---------- */
+  #lyrWrap{
+    position:absolute;left:0;right:0;bottom:14vh;
+    display:flex;justify-content:center;align-items:flex-end;
+    padding:0 5vw;z-index:3;
+    opacity:0;transition:opacity .35s ease;
+    transform-origin:50% 80%;
+  }
+  #lyrWrap::before{
+    content:"";position:absolute;inset:-26% -12%;
+    background:radial-gradient(58% 82% at 50% 58%, rgba(8,2,22,.66), rgba(8,2,22,0) 72%);
+    filter:blur(8px);z-index:-2;
+  }
+  #lyr{
+    display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;
+    gap:0 .02em;
+    max-width:min(93vw,1560px);
+    font-size:clamp(34px,6vw,94px);
+    line-height:1.06;
+    transform-origin:50% 78%;
+    text-align:center;
+  }
+  #lyr .ch{margin:0 .012em;}
+
+  /* ---------- empty state ---------- */
+  #empty{
+    position:absolute;inset:0;z-index:4;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:1.1rem;opacity:0;pointer-events:none;transition:opacity .5s ease;
+    transform:translateY(-4vh);
+  }
+  #empty.on{opacity:1;}
+  #empty .big{font-size:clamp(46px,9vw,148px);line-height:.98;letter-spacing:.02em;}
+  #empty .sub{
+    font-size:clamp(11px,1.05vw,15px);letter-spacing:.36em;
+    color:rgba(255,255,255,.72);text-transform:uppercase;
+    text-shadow:0 0 16px var(--accent-soft);
+  }
+  #empty .hint{
+    margin-top:.5rem;font:10px/1.4 "Courier New",monospace;letter-spacing:.32em;
+    color:rgba(255,255,255,.36);text-transform:uppercase;
+  }
+
+  /* ---------- HUD ---------- */
+  .hud{
+    position:absolute;z-index:5;
+    font:10px/1.65 "Courier New",Consolas,monospace;
+    letter-spacing:.20em;text-transform:uppercase;
+    color:rgba(255,255,255,.74);
+    text-shadow:0 0 10px rgba(255,92,210,.45),0 0 2px rgba(0,0,0,.8);
+    white-space:nowrap;
+  }
+  .hud .dim{color:rgba(255,255,255,.34);font-size:9px;letter-spacing:.24em;}
+  .hud .rec{
+    display:inline-block;width:6px;height:6px;border-radius:50%;
+    background:var(--accent);margin-right:8px;vertical-align:1px;
+    box-shadow:0 0 10px var(--accent),0 0 22px var(--accent);
+    animation:blink 1.25s steps(2,jump-none) infinite;
+  }
+  @keyframes blink{0%,55%{opacity:1}56%,100%{opacity:.18}}
+  .tl{left:3vw;top:3.4vh;}
+  .tr{right:3vw;top:3.4vh;text-align:right;}
+  .bl{left:3vw;bottom:3.4vh;}
+  .br{right:3vw;bottom:3.4vh;text-align:right;}
+
+  .cross{position:absolute;z-index:5;width:16px;height:16px;opacity:.34;}
+  .cross::before,.cross::after{content:"";position:absolute;background:rgba(255,255,255,.75);}
+  .cross::before{left:50%;top:0;width:1px;height:100%;transform:translateX(-.5px);}
+  .cross::after{top:50%;left:0;height:1px;width:100%;transform:translateY(-.5px);}
+  .c1{left:2.1vw;top:8.6vh;}
+  .c2{right:2.1vw;top:8.6vh;}
+  .c3{left:2.1vw;bottom:8.6vh;}
+  .c4{right:2.1vw;bottom:8.6vh;}
+
+  @media (max-width:700px){
+    #lyrWrap{bottom:11vh;padding:0 4vw;}
+    #lyr{font-size:clamp(26px,9vw,58px);max-width:94vw;}
+    .hud{font-size:9px;letter-spacing:.13em;}
+    .hud .dim{font-size:8px;letter-spacing:.13em;}
+    .tr{top:2.6vh;right:4vw;max-width:46vw;white-space:normal;line-height:1.5;}
+    .tl{top:2.6vh;left:4vw;}
+    .bl{bottom:2.6vh;left:4vw;}
+    .br{bottom:2.6vh;right:4vw;}
+    .bl .dim,.br .dim{display:none;}
+    .cross{display:none;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .hud .rec{animation:none;}
+    #lyrWrap,#empty{transition:none;}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <div id="vignette"></div>
+  <div id="ui">
+    <div id="lyrWrap"><div id="lyr"></div></div>
+
+    <div id="empty" class="on">
+      <div class="big chrome" id="emptyBig">STANDBY</div>
+      <div class="sub" id="emptySub">等待信号 · INSERT TAPE</div>
+      <div class="hint">LIZI / STAGE 557 / Y2K CHROME</div>
+    </div>
+
+    <div class="hud tl">
+      <div><span class="rec" id="recDot"></span><span id="tc">00:00:00</span></div>
+      <div class="dim">TIMECODE · 24 FPS</div>
+    </div>
+    <div class="hud tr">
+      <div id="songName">—</div>
+      <div class="dim">CHROME INFLATABLE · 2000</div>
+    </div>
+    <div class="hud bl">
+      <div><span id="bpmTxt">--</span> BPM · <span id="energyTxt">0.00</span></div>
+      <div class="dim">ACID LASER STICKER SPACE</div>
+    </div>
+    <div class="hud br">
+      <div>LIZI // 557</div>
+      <div class="dim">千禧液态气球</div>
+    </div>
+
+    <div class="cross c1"></div>
+    <div class="cross c2"></div>
+    <div class="cross c3"></div>
+    <div class="cross c4"></div>
+  </div>
+</div>
+<script src="557-y2k-chrome-inflatable.js"></script>
+
+<script src="557-y2k-chrome-inflatable-part2.js"></script>
+</body>
+</html>

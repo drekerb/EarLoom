@@ -1,0 +1,136 @@
+name: Validate and publish desktop release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Existing version tag to build (for example v1.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.event.inputs.tag_name || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Source and privacy checks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-2022
+          - macos-latest
+          - ubuntu-latest
+    steps:
+      - name: Check out selected source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag_name || github.ref }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - name: Install JavaScript dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check source syntax
+        run: node tools/check-source.mjs
+      - name: Scan first-party source for personal data
+        run: pnpm privacy:audit
+
+  build-windows:
+    name: Build Windows x64 onedir ZIP
+    needs: validate
+    runs-on: windows-2022
+    steps:
+      - name: Check out selected source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag_name || github.ref }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - name: Set up Python for onedir workers
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.14"
+          cache: pip
+          cache-dependency-path: |
+            packaging/requirements-build.txt
+            packaging/requirements-musicdl.txt
+            packaging/requirements-applemusic.txt
+      - name: Install JavaScript dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Download and verify the pinned offline Whisper model
+        shell: pwsh
+        run: ./tools/fetch-whisper-model.ps1
+      - name: Build Python helpers as onedir folders
+        shell: pwsh
+        run: ./tools/build-python-workers.ps1 -PythonExe (Get-Command python).Source
+      - name: Download checksum-verified Electron and Node runtimes
+        shell: pwsh
+        run: ./tools/prepare-release-runtime.ps1
+      - name: Stage app-local x64 Visual C++ runtime files
+        shell: pwsh
+        run: ./tools/collect-vc-runtime.ps1 -Destination .cache/vc-runtime
+      - name: Build Windows native hosts
+        shell: pwsh
+        run: ./native/Build.ps1
+      - name: Assemble, audit and archive the portable folder
+        shell: pwsh
+        run: |
+          $electronVersion = (Get-Content desktop/unified.json -Raw | ConvertFrom-Json).version
+          node tools/build-portable.mjs --electron-dir ".cache/release-runtime/electron-$electronVersion-win32-x64" --vc-runtime-dir .cache/vc-runtime
+      - name: Upload the Windows ZIP and SHA-256 file
+        uses: actions/upload-artifact@v4
+        with:
+          name: MineLink-Windows-x64
+          path: |
+            dist/MineLink-Windows-x64.zip
+            dist/MineLink-Windows-x64.zip.sha256
+          if-no-files-found: error
+          compression-level: 0
+
+  publish-release:
+    name: Attach Windows ZIP to GitHub Release
+    needs: build-windows
+    if: >-
+      (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')) &&
+      vars.MUSICDL_LICENSE_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows release files
+        uses: actions/download-artifact@v4
+        with:
+          name: MineLink-Windows-x64
+          path: release-assets
+      - name: Create or update the desktop GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
+          name: MineLink ${{ github.event.inputs.tag_name || github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/MineLink-Windows-x64.zip
+            release-assets/MineLink-Windows-x64.zip.sha256

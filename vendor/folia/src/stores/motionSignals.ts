@@ -1,0 +1,2 @@
+// MineLink adapter: dedicated Beat This! envelopes are not enabled. Normal Folia band onset remains active.
+import {motionValue} from 'framer-motion';export const beatImpact=motionValue(0),downbeatImpact=motionValue(0);

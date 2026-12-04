@@ -1,0 +1,1 @@
+export function createNavigationHistory(limit=50){let owner=null,past=[];return{scope(uid){if(owner!==uid){owner=uid;past=[];}},push(snapshot){past.push(structuredClone(snapshot));if(past.length>limit)past.shift();},pop(){return past.pop()||null;},clear(){past=[];},get length(){return past.length;}};}

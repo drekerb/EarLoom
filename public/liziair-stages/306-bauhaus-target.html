@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>306 · 靶心构成 / TARGET</title>
+<style>
+:root{
+  --paper:#f5f2ea; --ink:#15141b; --hair:rgba(21,20,27,.16);
+  --accent:#d8342a; --chip:#d8342a; --chipink:#f7f4ec;
+  --font:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;width:100%;overflow:hidden;background:var(--paper);color:var(--ink);
+  font-family:var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;}
+#grain{position:fixed;inset:0;pointer-events:none;opacity:.5;mix-blend-mode:multiply;
+  background-repeat:repeat;background-size:128px 128px;}
+#frame{position:fixed;inset:clamp(9px,2vh,24px);border:1px solid var(--hair);pointer-events:none;}
+
+/* ---------- type: lyrics are the plate ---------- */
+#lyr{position:fixed;left:clamp(20px,5.2vw,96px);top:50%;transform:translateY(-50%);
+  width:min(46vw,780px);padding-right:6px;}
+#stack{display:flex;flex-direction:column;justify-content:center;}
+.prev{display:flex;flex-direction:column;gap:.4em;margin-bottom:clamp(10px,2.1vh,26px);}
+.next{display:flex;flex-direction:column;gap:.4em;margin-top:clamp(10px,2.1vh,26px);}
+.slot{position:relative;font-weight:700;line-height:1.16;letter-spacing:.012em;
+  font-size:clamp(13px,1.32vw,22px);word-break:break-word;overflow-wrap:anywhere;
+  transition:opacity .5s ease;}
+.p2{opacity:.12;} .p1{opacity:.32;} .n1{opacity:.30;}
+.slot:empty{display:none;}
+.cur{font-weight:800;line-height:1.14;letter-spacing:-.004em;padding-left:.62em;
+  border-left:5px solid var(--ink);transition:none;}
+.cur .ch{position:relative;z-index:0;display:inline-block;white-space:pre;
+  color:rgba(21,20,27,.42);transition:color .14s linear;}
+.cur .ch::before{content:'';position:absolute;z-index:-1;left:-.02em;right:-.02em;
+  top:.055em;bottom:.105em;background:transparent;transition:background-color .14s linear;}
+.cur .ch.lit::before{background:var(--chip);}
+.cur .ch.lit{color:var(--chipink);}
+.cur .w{display:inline-block;white-space:nowrap;}
+.bar{margin-top:clamp(8px,1.7vh,20px);display:flex;align-items:center;gap:10px;}
+.bar i{position:relative;display:block;height:2px;flex:1;background:var(--hair);}
+.bar i b{position:absolute;left:0;top:0;bottom:0;width:0%;background:var(--accent);}
+.bar span{font-family:var(--mono);font-size:9px;letter-spacing:.22em;opacity:.45;}
+.cue{font-size:clamp(11px,.95vw,14px);font-weight:700;letter-spacing:.34em;
+  text-transform:uppercase;opacity:.42;}
+
+#empty{display:flex;flex-direction:column;gap:clamp(10px,1.6vh,18px);align-items:flex-start;}
+#empty[hidden]{display:none;}
+#empty .aim{width:clamp(54px,6vw,84px);height:clamp(54px,6vw,84px);border-radius:50%;
+  border:2px solid var(--ink);position:relative;}
+#empty .aim::after{content:'';position:absolute;inset:34%;border-radius:50%;background:var(--ink);}
+#empty .et{font-size:clamp(18px,2.1vw,30px);font-weight:800;letter-spacing:.02em;}
+#empty .es{font-family:var(--mono);font-size:10px;letter-spacing:.24em;opacity:.45;text-transform:uppercase;}
+
+/* ---------- poster margins ---------- */
+#meta{position:fixed;left:clamp(20px,5.2vw,96px);top:clamp(18px,4.2vh,54px);
+  pointer-events:none;max-width:44vw;}
+#meta .kick{display:flex;align-items:center;gap:.7em;font-family:var(--mono);
+  font-size:clamp(9px,.7vw,11px);letter-spacing:.24em;text-transform:uppercase;opacity:.62;}
+#meta .kick b{display:inline-block;background:var(--ink);color:var(--paper);
+  padding:.28em .5em .2em;font-weight:700;}
+#meta .kick em{font-style:normal;}
+#meta h1{margin:.75em 0 0;font-size:clamp(13px,1.02vw,17px);font-weight:800;
+  letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#meta .art{margin-top:.32em;font-size:clamp(10px,.78vw,13px);opacity:.5;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+#foot{position:fixed;left:clamp(20px,5.2vw,96px);right:clamp(20px,5.2vw,96px);
+  bottom:clamp(14px,3.8vh,42px);display:flex;justify-content:space-between;align-items:baseline;
+  gap:16px;font-family:var(--mono);font-size:clamp(8px,.68vw,11px);letter-spacing:.2em;
+  text-transform:uppercase;color:rgba(21,20,27,.5);pointer-events:none;}
+#foot .tag{letter-spacing:.3em;}
+@media (max-width:900px){ #foot .tag{display:none;} }
+
+#marks{position:fixed;right:clamp(20px,5.2vw,96px);bottom:calc(clamp(14px,3.8vh,42px) + 22px);
+  display:flex;gap:8px;pointer-events:none;}
+#marks i{display:block;width:clamp(8px,.72vw,12px);height:clamp(8px,.72vw,12px);}
+#marks i:nth-child(1){background:var(--accent);}
+#marks i:nth-child(2){background:#edb00e;border-radius:50%;}
+#marks i:nth-child(3){background:#17509e;clip-path:polygon(50% 0,100% 100%,0 100%);}
+@media (max-aspect-ratio:4/5){ #marks{display:none;} }
+
+/* ---------- the photographic plate ---------- */
+#photo{position:fixed;right:clamp(18px,3.4vw,70px);top:clamp(18px,6vh,88px);
+  width:clamp(118px,15vw,250px);aspect-ratio:3/4;margin:0;transform:rotate(-7deg);
+  pointer-events:none;}
+#photo .plate{position:absolute;inset:0;background:var(--accent);transform:translate(.55em,.55em);}
+#photo .win{position:absolute;inset:0;overflow:hidden;background:#d8d3c8;
+  clip-path:polygon(0 0,100% 0,100% 76%,74% 100%,0 100%);}
+#photo img{width:100%;height:100%;object-fit:cover;display:block;
+  filter:contrast(1.07) saturate(1.04);}
+#photo .tint{position:absolute;inset:0;background:var(--accent);opacity:.14;mix-blend-mode:multiply;}
+#photo .cap{position:absolute;left:.5em;bottom:.45em;font-family:var(--mono);font-size:8px;
+  letter-spacing:.2em;color:#fff;text-transform:uppercase;mix-blend-mode:difference;}
+#photo .ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+  align-items:center;gap:8px;background:var(--paper);}
+#photo .ph[hidden]{display:none;}
+#photo .ph i{width:38%;aspect-ratio:1;border-radius:50%;border:2px solid var(--ink);position:relative;}
+#photo .ph i::after{content:'';position:absolute;inset:36%;background:var(--ink);border-radius:50%;}
+#photo .ph span{font-family:var(--mono);font-size:8px;letter-spacing:.2em;opacity:.4;}
+
+/* ---------- portrait ---------- */
+@media (max-aspect-ratio:4/5){
+  #lyr{left:7vw;right:7vw;width:auto;top:auto;bottom:clamp(52px,11vh,130px);transform:none;
+    padding-right:0;}
+  .p2{display:none;}
+  #meta{max-width:46vw;top:clamp(14px,3.2vh,30px);}
+  #photo{right:5vw;left:auto;top:40vh;width:clamp(78px,21vw,128px);transform:rotate(-6deg);}
+  #foot{left:7vw;right:7vw;bottom:clamp(12px,2.6vh,26px);font-size:8px;letter-spacing:.14em;}
+}
+@media (max-height:560px) and (min-aspect-ratio:4/5){
+  #lyr{width:min(48vw,660px);}
+  .p2{display:none;}
+  #meta{top:14px;}
+  #photo{top:14px;width:clamp(90px,11vw,150px);}
+  #foot{bottom:12px;}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="grain"></div>
+<div id="frame"></div>
+
+<header id="meta">
+  <div class="kick"><b>306</b><em>TARGET / 靶心构成</em></div>
+  <h1 id="songTitle">—</h1>
+  <div class="art" id="songArtist"></div>
+</header>
+
+<section id="lyr">
+  <div id="stack">
+    <div class="prev">
+      <div class="slot p2" data-k="-2"></div>
+      <div class="slot p1" data-k="-1"></div>
+    </div>
+    <div class="slot cur" data-k="0"></div>
+    <div class="next">
+      <div class="slot n1" data-k="1"></div>
+    </div>
+  </div>
+  <div id="empty" hidden>
+    <div class="aim"></div>
+    <div class="et">纯器乐 · 无歌词</div>
+    <div class="es">Instrumental — no lyrics</div>
+  </div>
+</section>
+
+<figure id="photo">
+  <span class="plate"></span>
+  <span class="win">
+    <img id="cover" alt="" referrerpolicy="no-referrer">
+    <span class="tint"></span>
+    <span class="cap">Plate 02 · Doc.</span>
+  </span>
+  <span class="ph" id="phFallback" hidden><i></i><span>NO COVER</span></span>
+</figure>
+
+<footer id="foot">
+  <span id="clock">00:00</span>
+  <span class="tag">Geometric Constructivism</span>
+  <span id="lineNo">— / —</span>
+</footer>
+
+<div id="marks" aria-hidden="true"><i></i><i></i><i></i></div>
+
+
+<script src="306-bauhaus-target.js"></script>
+</body>
+</html>

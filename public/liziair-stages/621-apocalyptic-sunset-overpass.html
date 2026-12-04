@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>621 · 末日高架桥</title>
+<style>
+  html,body{margin:0;height:100%;background:#120503;overflow:hidden}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block;background:#120503}
+  #vign{position:fixed;inset:0;pointer-events:none;z-index:2;
+    background:
+      radial-gradient(ellipse at 50% 44%, rgba(255,110,30,0) 26%, rgba(52,10,4,.18) 68%, rgba(14,3,2,.58) 100%),
+      linear-gradient(180deg, rgba(96,22,8,.13), rgba(120,30,8,0) 32%, rgba(28,6,2,.20))}
+  #reticle{position:fixed;inset:2.6vh 2.6vw;pointer-events:none;z-index:4}
+  #reticle:before,#reticle:after{content:"";position:absolute;width:30px;height:30px;
+    border-color:rgba(255,168,110,.26);border-style:solid;border-width:0}
+  #reticle:before{left:-1px;top:-1px;border-left-width:1px;border-top-width:1px}
+  #reticle:after{right:-1px;bottom:-1px;border-right-width:1px;border-bottom-width:1px}
+  #reticle2{position:fixed;inset:2.6vh 2.6vw;pointer-events:none;z-index:4}
+  #reticle2:before,#reticle2:after{content:"";position:absolute;width:30px;height:30px;
+    border-color:rgba(255,168,110,.12);border-style:solid;border-width:0}
+  #reticle2:before{right:-1px;top:-1px;border-right-width:1px;border-top-width:1px}
+  #reticle2:after{left:-1px;bottom:-1px;border-left-width:1px;border-bottom-width:1px}
+  #cross{position:fixed;left:50%;top:47%;width:52px;height:52px;margin:-26px 0 0 -26px;
+    pointer-events:none;z-index:4;opacity:.30}
+  #cross:before,#cross:after{content:"";position:absolute;background:rgba(255,186,130,.36)}
+  #cross:before{left:50%;top:0;width:1px;height:100%;transform:translateX(-.5px)}
+  #cross:after{top:50%;left:0;height:1px;width:100%;transform:translateY(-.5px)}
+  #cross i{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;
+    border:1px solid rgba(255,186,130,.34);border-radius:50%}
+  .hud{position:fixed;z-index:5;pointer-events:none;white-space:nowrap;
+    font:400 11px/1.45 "SF Mono","Consolas","PingFang SC","Microsoft YaHei",monospace;
+    letter-spacing:.17em;color:rgba(255,196,156,.50);text-shadow:0 0 14px rgba(0,0,0,.9)}
+  #tc{left:3.1vw;top:3.0vh;color:rgba(255,214,178,.78);font-size:12px;letter-spacing:.22em}
+  #tc b{color:rgba(255,120,52,.72);font-weight:400;margin-right:.6em}
+  #wm{right:3.1vw;top:3.0vh;max-width:54vw;overflow:hidden;text-overflow:ellipsis;
+    color:rgba(255,196,156,.44);letter-spacing:.12em}
+  #bl{left:3.1vw;bottom:3.0vh;color:rgba(255,186,140,.34)}
+  #br{right:3.1vw;bottom:2.85vh;text-align:right;color:rgba(255,186,140,.36)}
+  #br i{display:inline-block;width:26px;height:1px;background:rgba(255,168,110,.22);
+    vertical-align:3px;margin-left:10px}
+  #acDot{display:inline-block;width:7px;height:7px;border-radius:50%;
+    background:#ff7a3a;box-shadow:0 0 10px rgba(255,122,58,.9);vertical-align:0;margin-right:7px}
+  #acTxt{letter-spacing:.09em}
+  #prog{position:fixed;left:0;right:0;bottom:0;height:1px;z-index:5;pointer-events:none;
+    background:rgba(255,140,80,.06)}
+  #progFill{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);
+    background:linear-gradient(90deg,rgba(255,96,32,.36),rgba(255,196,120,.84));
+    box-shadow:0 0 10px rgba(255,140,60,.38)}
+  #empty{position:fixed;z-index:5;left:50%;top:63%;transform:translate(-50%,-50%);
+    text-align:center;opacity:0;transition:opacity .8s ease;pointer-events:none;
+    font:400 12px/1.9 "SF Mono","Consolas","PingFang SC","Microsoft YaHei",monospace;
+    letter-spacing:.42em;color:rgba(255,206,168,.48);text-shadow:0 0 20px rgba(0,0,0,.9)}
+  #empty b{display:block;margin-top:.8em;font-size:10px;letter-spacing:.30em;
+    color:rgba(255,200,160,.26);font-weight:400}
+  #empty.on{opacity:1}
+  @media (max-aspect-ratio: 3/4){
+    #wm{max-width:64vw}
+    .hud{font-size:9px;letter-spacing:.12em}
+    #tc{font-size:10px}
+    #empty{top:70%}
+    #cross{opacity:.20}
+  }
+  @media (prefers-reduced-motion: reduce){
+    #empty{transition:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="vign"></div>
+<div id="reticle"></div>
+<div id="reticle2"></div>
+<div id="cross"><i></i></div>
+<div id="tc" class="hud"><b>TC</b>00:00:00</div>
+<div id="wm" class="hud">LIZI · 末日高架桥</div>
+<div id="bl" class="hud">621 · APOCALYPTIC OVERPASS · WASTELAND</div>
+<div id="br" class="hud"><span id="acDot"></span><span id="acTxt">ASH · ∞ BPM</span><i></i>f/1.8</div>
+<div id="prog"><i id="progFill"></i></div>
+<div id="empty"><span>NO LYRICS</span><b>621 · 末日高架桥 · 风穿过断桥</b></div>
+<script id="three-lib" src="621-apocalyptic-sunset-overpass.js"></script>
+<script src="621-apocalyptic-sunset-overpass-part2.js"></script>
+</body>
+</html>

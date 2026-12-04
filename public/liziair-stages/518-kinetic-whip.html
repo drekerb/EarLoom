@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>518 · 瞬态撕裂</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#050507;overflow:hidden;user-select:none;-webkit-user-select:none}
+  #cv{position:fixed;inset:0;display:block;width:100%;height:100%}
+  #hud{
+    position:fixed;inset:0;z-index:6;pointer-events:none;mix-blend-mode:screen;
+    color:#fff;font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  }
+  #meta{position:absolute;left:3.2vw;top:3.4vh;display:flex;flex-direction:column;gap:.55em;max-width:44vw}
+  #title{font-size:clamp(12px,1.1vw,19px);font-weight:900;letter-spacing:.24em;text-transform:uppercase;
+         white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 18px var(--ac)}
+  #artist{font-size:clamp(9px,.72vw,12px);font-weight:600;letter-spacing:.34em;opacity:.55;
+          white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #rail{position:absolute;left:1.05vw;top:50%;transform:translateY(-50%);
+        writing-mode:vertical-rl;font-size:9px;font-weight:700;letter-spacing:.52em;opacity:.38}
+  #badge{position:absolute;right:3.2vw;top:3.4vh;display:flex;align-items:center;gap:10px;
+         font-size:9px;font-weight:700;letter-spacing:.34em;opacity:.55}
+  #badge i{display:block;width:26px;height:1px;background:var(--ac2);opacity:.9}
+  #tc{position:absolute;right:3.2vw;bottom:3.6vh;display:flex;align-items:center;gap:14px}
+  #tcode{font:600 clamp(11px,1vw,15px)/1 ui-monospace,Consolas,"Courier New",monospace;
+         letter-spacing:.16em;font-variant-numeric:tabular-nums}
+  #tcode b{color:var(--ac2);font-weight:600}
+  #cross{position:relative;width:26px;height:26px;opacity:.85}
+  #cross:before,#cross:after{content:"";position:absolute;background:var(--ac2)}
+  #cross:before{left:12.5px;top:0;width:1px;height:26px}
+  #cross:after{top:12.5px;left:0;height:1px;width:26px}
+  #cross span{position:absolute;inset:7px;border:1px solid var(--ac2);opacity:.55}
+  #empty{
+    position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;pointer-events:none;opacity:0;transition:opacity .45s ease;
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;color:#fff;text-align:center;
+  }
+  #empty.show{opacity:1}
+  #empty .big{font-size:clamp(22px,3.4vw,52px);font-weight:900;letter-spacing:.34em;text-indent:.34em;
+              text-shadow:0 0 30px var(--ac),0 0 90px rgba(0,0,0,.8)}
+  #empty .sub{font-size:10px;font-weight:600;letter-spacing:.5em;text-indent:.5em;opacity:.45}
+  #empty .rule{width:min(260px,40vw);height:1px;background:linear-gradient(90deg,transparent,var(--ac2),transparent);opacity:.6}
+  @media (max-width:640px){
+    #meta{left:5vw;top:3.2vh;max-width:66vw}
+    #rail{display:none}
+    #badge{display:none}
+    #tc{right:5vw;bottom:3.2vh}
+    #empty .big{letter-spacing:.2em;text-indent:.2em}
+  }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">
+  <div id="meta"><span id="title">LIZI</span><span id="artist">—</span></div>
+  <div id="rail">TRANSIENT / TEAR / 518</div>
+  <div id="badge"><i></i>KINETIC WHIP</div>
+  <div id="tc"><span id="tcode">00:00:00</span><div id="cross"><span></span></div></div>
+</div>
+<div id="empty" class="show"><div class="big">STANDBY</div><div class="rule"></div><div class="sub">WAITING FOR SIGNAL</div></div>
+<script src="518-kinetic-whip.js"></script>
+</body>
+</html>

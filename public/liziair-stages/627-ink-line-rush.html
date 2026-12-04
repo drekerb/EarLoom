@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>627 · 墨线暴走</title>
+<style>
+  @font-face{
+    font-family:'InkDisplay';
+    src:url('assets/627-smiley-sans.woff2') format('woff2');
+    font-weight:100 900;
+    font-style:normal;
+    font-display:swap;
+  }
+  #fontprobe{position:fixed;left:-9999px;top:0;font-family:'InkDisplay',sans-serif;font-size:40px;font-weight:900}
+  html,body{margin:0;height:100%;background:#0A0A0A;overflow:hidden;cursor:default}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="fontprobe" aria-hidden="true">墨</div>
+<script src="627-ink-line-rush.js"></script>
+</body>
+</html>

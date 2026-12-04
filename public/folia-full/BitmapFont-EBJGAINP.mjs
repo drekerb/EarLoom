@@ -1,0 +1,2 @@
+/* Folia original lyric styles (AGPL-3.0), chthollyphile/folia-major. Source and attribution: vendor/folia. Isolated MineLink host adapter. */
+import{K as a}from"./chunk-3FIDO7YN.mjs";import"./chunk-N2VCRYV2.mjs";import"./chunk-X6IUIBMS.mjs";import"./chunk-LYJWIGN7.mjs";import"./chunk-5PMI2A6D.mjs";import"./chunk-45JNDW7Y.mjs";import"./chunk-ESP6O7TJ.mjs";import"./chunk-HU6TXIWT.mjs";import"./chunk-7EAOHE4J.mjs";import"./chunk-MWIDAGGC.mjs";import"./chunk-QVDA2KC7.mjs";import"./chunk-ETU5TT62.mjs";export{a as BitmapFont};

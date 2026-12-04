@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>559 · 落日合成器公路</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0a0014}
+  body{
+    background:
+      radial-gradient(120% 90% at 50% 62%, #5a0b3d 0%, #25062e 34%, #0a0014 70%, #04000a 100%);
+    color:#ffd9ec;
+    font-family:"Bahnschrift","DIN Alternate","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  #gl{position:fixed;left:0;top:0;width:100%;height:100%;display:block;background:transparent}
+  #hud{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;user-select:none;z-index:3;
+       font-family:"Consolas","SFMono-Regular","Bahnschrift","Microsoft YaHei",monospace}
+  .hud{position:absolute;font-size:clamp(9px,0.78vw,12px);letter-spacing:.18em;text-transform:uppercase;
+       color:#ffcfe6;text-shadow:0 0 10px rgba(255,32,140,.75),0 0 34px rgba(255,0,110,.35);opacity:.92}
+  .hud .dim{color:#a58bd6;text-shadow:0 0 9px rgba(120,80,255,.55);opacity:.8}
+  .tl{left:clamp(18px,3vw,46px);top:clamp(16px,3vh,38px)}
+  .tr{right:clamp(18px,3vw,46px);top:clamp(16px,3vh,38px);text-align:right}
+  .bl{left:clamp(18px,3vw,46px);bottom:clamp(16px,3vh,38px)}
+  .br{right:clamp(18px,3vw,46px);bottom:clamp(16px,3vh,38px);text-align:right}
+  .brand{font-size:clamp(13px,1.35vw,21px);letter-spacing:.34em;font-weight:700;color:#fff0f8;
+         text-shadow:0 0 12px rgba(255,32,150,.95),0 0 42px rgba(255,0,120,.55)}
+  .brand span{color:#55e6ff;text-shadow:0 0 12px rgba(60,220,255,.9),0 0 36px rgba(0,180,255,.4)}
+  .song{margin-top:8px;font-size:clamp(10px,0.9vw,13px);letter-spacing:.12em;color:#ffd9ef}
+  .song #h-artist{margin-left:10px;color:#b89add}
+  .tc{font-size:clamp(16px,1.6vw,26px);letter-spacing:.14em;color:#fff3fa;
+      text-shadow:0 0 10px rgba(255,64,160,.8),0 0 30px rgba(255,0,110,.45)}
+  .status{margin-top:7px;color:#ff9ed0}
+  .status i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#ff2e9a;
+            box-shadow:0 0 9px #ff2e9a,0 0 20px #ff2e9a;margin-right:8px;vertical-align:1px;
+            animation:blink 1.6s steps(2,end) infinite}
+  @keyframes blink{0%,60%{opacity:1}61%,100%{opacity:.25}}
+  .num{font-size:clamp(11px,1vw,15px);letter-spacing:.4em;color:#7fe9ff;text-shadow:0 0 12px rgba(60,220,255,.8)}
+  .nm{margin-top:6px;font-size:clamp(12px,1.1vw,16px);letter-spacing:.2em;color:#ffd9ef}
+  .spd{font-size:clamp(18px,2vw,34px);letter-spacing:.08em;color:#fff1f8;
+       text-shadow:0 0 14px rgba(255,40,150,.85),0 0 40px rgba(255,0,120,.4)}
+  .spd em{font-style:normal;font-size:.45em;letter-spacing:.24em;color:#b7a0db;margin-left:8px}
+  .sub{margin-top:4px;font-size:clamp(8px,0.68vw,10px);letter-spacing:.24em;color:#9d7fc6;opacity:.8}
+  #hint{position:absolute;left:50%;bottom:clamp(64px,9vh,96px);transform:translateX(-50%);
+        font-family:"Consolas","Microsoft YaHei",monospace;font-size:clamp(10px,0.85vw,12px);
+        letter-spacing:.34em;color:#d9b7ff;text-shadow:0 0 12px rgba(180,90,255,.7);
+        opacity:0;transition:opacity .6s ease;white-space:nowrap}
+  .cross{position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%);opacity:.3}
+  .cross:before,.cross:after{content:"";position:absolute;background:#ffbfe4;box-shadow:0 0 8px rgba(255,40,150,.9)}
+  .cross:before{left:50%;top:0;width:1px;height:100%;transform:translateX(-50%)}
+  .cross:after{top:50%;left:0;height:1px;width:100%;transform:translateY(-50%)}
+  .frame{position:absolute;inset:clamp(10px,1.6vw,24px);border:1px solid rgba(255,80,180,.12);
+         box-shadow:inset 0 0 80px rgba(80,0,70,.35);pointer-events:none}
+  .frame:before{content:"";position:absolute;left:0;right:0;top:0;height:1px;
+                background:linear-gradient(90deg,transparent,rgba(255,60,170,.5),transparent)}
+  @media (max-width:640px){
+    .hud{font-size:9px;letter-spacing:.1em}
+    .song .dim{display:none}
+    .br .sub{display:none}
+    .cross{display:none}
+    #hint{letter-spacing:.2em}
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud">
+  <div class="frame"></div>
+  <div class="hud tl">
+    <div class="brand">OUTRUN <span>88.8</span></div>
+    <div class="song"><span id="h-title">未知曲目</span><span id="h-artist" class="dim"></span></div>
+  </div>
+  <div class="hud tr">
+    <div class="tc" id="h-tc">00:00:00</div>
+    <div class="status"><i></i><span id="h-state">ON AIR</span></div>
+  </div>
+  <div class="hud bl">
+    <div class="num">559 · SUNSET COAST</div>
+    <div class="nm">落日合成器公路</div>
+  </div>
+  <div class="hud br">
+    <div class="spd"><span id="h-speed">240</span><em>KM/H</em></div>
+    <div class="sub">MIAMI · ROUTE 88 · AFTER DARK</div>
+  </div>
+  <div id="hint">纯音乐 · INSTRUMENTAL</div>
+  <div class="cross"></div>
+</div>
+<script src="559-synthwave-outrun-highway.js"></script>
+<script src="559-synthwave-outrun-highway-part2.js"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>572 · 雷霆荆棘</title>
+<style>
+  :root{ --acc:#a06bff; --acc2:#cfe4ff; }
+  html,body{margin:0;height:100%;background:#04050a;overflow:hidden}
+  body{-webkit-user-select:none;user-select:none}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block;background:#04050a}
+  #veil{
+    position:fixed;inset:0;pointer-events:none;z-index:3;
+    background:
+      radial-gradient(ellipse 68% 60% at 50% 47%, rgba(0,0,0,0) 36%, rgba(2,3,7,.76) 100%),
+      repeating-linear-gradient(0deg, rgba(168,178,220,.030) 0 1px, rgba(0,0,0,0) 1px 3px);
+    will-change:transform;
+  }
+  #flash{
+    position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;
+    background:radial-gradient(ellipse 58% 46% at 50% 52%, rgba(198,155,255,.72), rgba(96,42,196,.20) 46%, rgba(0,0,0,0) 74%);
+    mix-blend-mode:screen;
+  }
+  #tear{
+    position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;
+    background:
+      repeating-linear-gradient(0deg, rgba(206,178,255,.20) 0 2px, rgba(0,0,0,0) 2px 7px),
+      linear-gradient(90deg, rgba(255,80,200,.06), rgba(0,0,0,0) 30%, rgba(0,0,0,0) 70%, rgba(80,180,255,.06));
+    mix-blend-mode:screen;
+  }
+  #hud{
+    position:fixed;inset:0;pointer-events:none;z-index:6;
+    color:#9aa6c4;
+    font-family:"Consolas","SFMono-Regular","Courier New","Microsoft YaHei",monospace;
+    font-size:clamp(9px,.7vw,12px);
+    letter-spacing:.16em;text-transform:uppercase;
+    text-shadow:0 0 12px rgba(120,70,220,.36), 0 0 2px rgba(0,0,0,.95);
+    opacity:.94;
+  }
+  #hud .sub{font-size:clamp(8px,.56vw,10px);color:#6d7690;letter-spacing:.22em;margin-top:5px;text-transform:uppercase}
+  .hud-tl{position:absolute;left:clamp(14px,2.4vw,38px);top:clamp(14px,3vh,32px)}
+  .hud-tr{position:absolute;right:clamp(14px,2.4vw,38px);top:clamp(14px,3vh,32px);text-align:right;max-width:46vw}
+  .hud-bl{position:absolute;left:clamp(14px,2.4vw,38px);bottom:clamp(18px,3.6vh,40px)}
+  .hud-br{position:absolute;right:clamp(14px,2.4vw,38px);bottom:clamp(18px,3.6vh,40px);text-align:right}
+  .brand{font-size:clamp(13px,1.05vw,19px);letter-spacing:.30em;color:#dcd8ef}
+  .brand b{color:var(--acc);font-weight:700}
+  .song{font-size:clamp(12px,.96vw,16px);letter-spacing:.1em;color:#c9cfe4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tc{font-size:clamp(17px,1.65vw,30px);letter-spacing:.09em;color:var(--acc);font-weight:700;line-height:1.05}
+  .lbl{color:#5a627a}
+  .bars{display:inline-flex;align-items:flex-end;gap:4px;height:20px;margin-bottom:7px}
+  .bars i{display:block;width:4px;height:4px;background:linear-gradient(180deg,var(--acc),rgba(90,40,180,.25));box-shadow:0 0 8px rgba(150,90,255,.55)}
+  .brk{position:absolute;width:26px;height:26px;border-color:#3d3452;border-style:solid;opacity:.72}
+  .brk.tl{left:9px;top:9px;border-width:1px 0 0 1px}
+  .brk.tr{right:9px;top:9px;border-width:1px 1px 0 0}
+  .brk.bl{left:9px;bottom:9px;border-width:0 0 1px 1px}
+  .brk.br{right:9px;bottom:9px;border-width:0 1px 1px 0}
+  #empty{
+    position:fixed;left:0;right:0;top:64%;z-index:6;text-align:center;pointer-events:none;
+    color:rgba(176,172,204,.5);font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+    font-size:clamp(11px,.95vw,15px);letter-spacing:.5em;opacity:0;
+    transition:opacity .9s ease;text-shadow:0 0 18px rgba(110,70,200,.35)
+  }
+  #empty small{display:block;font-family:"Consolas","Courier New",monospace;font-size:.72em;letter-spacing:.34em;margin-top:9px;color:rgba(130,130,165,.38)}
+  #standby{
+    position:fixed;left:0;right:0;top:50%;z-index:6;text-align:center;pointer-events:none;
+    color:rgba(166,160,200,.42);font-family:"Consolas","Courier New","Microsoft YaHei",monospace;
+    font-size:clamp(10px,.85vw,13px);letter-spacing:.46em;text-shadow:0 0 16px rgba(110,70,200,.3)
+  }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="veil"></div>
+<div id="flash"></div>
+<div id="tear"></div>
+<div id="hud">
+  <div class="hud-tl">
+    <div class="brand">LIZI <b>//</b> 572</div>
+    <div class="sub">BARBED WIRE · 高压紫电</div>
+  </div>
+  <div class="hud-tr">
+    <div class="song" id="songName">—</div>
+    <div class="sub" id="songArt">—</div>
+  </div>
+  <div class="hud-bl">
+    <div class="tc" id="tc">00:00:00</div>
+    <div class="sub"><span class="lbl">TC</span> · 24 FPS · <span class="lbl">12.4kV</span></div>
+  </div>
+  <div class="hud-br">
+    <div class="bars" id="bars"><i></i><i></i><i></i><i></i></div>
+    <div class="sub" id="bpm"><span class="lbl">BPM</span> --</div>
+  </div>
+  <div class="brk tl"></div><div class="brk tr"></div><div class="brk bl"></div><div class="brk br"></div>
+</div>
+<div id="empty">此曲无词<small>NO LYRIC / STAGE 572</small></div>
+<div id="standby">高压待机 · STANDBY</div>
+<script id="three-lib" src="572-barbed-wire-lightning.js"></script>
+<script src="572-barbed-wire-lightning-part2.js"></script>
+</body>
+</html>

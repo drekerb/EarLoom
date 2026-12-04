@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>540 · 极地冰洞</title>
+<style>
+  html,body{
+    margin:0;height:100%;background:#01060c;overflow:hidden;
+    background-image:
+      radial-gradient(70% 55% at 62% 6%, rgba(52,236,178,.10), transparent 62%),
+      radial-gradient(60% 50% at 30% 0%, rgba(146,116,255,.10), transparent 60%),
+      radial-gradient(90% 70% at 50% 100%, rgba(20,90,140,.14), transparent 70%);
+  }
+  #gl{position:fixed;left:0;top:0;width:100%;height:100%;display:block;z-index:1}
+  #fx{position:fixed;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none;z-index:2}
+  #grade{
+    position:fixed;inset:0;pointer-events:none;z-index:3;
+    background:
+      radial-gradient(130% 95% at 50% 44%, rgba(0,0,0,0) 34%, rgba(1,9,18,.42) 76%, rgba(0,5,11,.86) 100%),
+      linear-gradient(to bottom, rgba(4,26,32,.20), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 74%, rgba(1,12,22,.35));
+  }
+
+  /* ------- 歌词 ------- */
+  #lyrWrap{
+    position:fixed;left:7vw;right:7vw;top:55%;z-index:5;
+    transform:translateY(-50%);
+    text-align:center;pointer-events:none;
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC","Hiragino Sans GB",system-ui,sans-serif;
+  }
+  .line{
+    position:relative;
+    font-size:clamp(24px,3.35vw,54px);
+    font-weight:300;
+    line-height:1.42;
+    letter-spacing:.055em;
+    color:rgba(150,200,230,.20);
+    transition:filter .5s ease, opacity .5s ease;
+  }
+  .line .ch{
+    display:inline-block;
+    white-space:pre;
+    color:rgba(146,196,228,.22);
+    text-shadow:0 0 14px rgba(80,170,230,.10);
+    transform:translateY(.06em) scale(.985);
+    transform-origin:50% 70%;
+    transition:color .26s ease, text-shadow .26s ease, transform .30s cubic-bezier(.2,.8,.25,1), opacity .26s ease;
+    opacity:.92;
+    will-change:transform,color,text-shadow;
+  }
+  .line .ch.on{
+    color:#eefdff;
+    opacity:1;
+    transform:translateY(0) scale(1.025);
+    text-shadow:
+      0 0 10px rgba(190,250,255,.92),
+      0 0 28px rgba(96,225,255,.62),
+      0 0 62px rgba(84,170,255,.38),
+      0 0 110px rgba(140,120,255,.22);
+  }
+  .line .ch em{font-style:normal}
+  .line.out{
+    position:absolute;left:0;right:0;top:0;
+    animation:lineOut .62s cubic-bezier(.4,0,.7,.4) forwards;
+  }
+  @keyframes lineOut{
+    0%{opacity:1;filter:blur(0) brightness(1.2);transform:translateY(0) scale(1)}
+    35%{opacity:.9;filter:blur(.4px) brightness(1.7);transform:translateY(-.02em) scale(1.018)}
+    100%{opacity:0;filter:blur(7px) brightness(.5);transform:translateY(-.12em) scale(1.075)}
+  }
+  .refl{
+    position:absolute;left:0;right:0;top:100%;
+    transform:translateY(100%) scaleY(-1);
+    transform-origin:50% 0%;
+    opacity:.30;
+    filter:blur(1.1px) saturate(.85) brightness(.9);
+    -webkit-mask-image:linear-gradient(to bottom, rgba(0,0,0,0) 4%, rgba(0,0,0,.55) 32%, rgba(0,0,0,0) 82%);
+    mask-image:linear-gradient(to bottom, rgba(0,0,0,0) 4%, rgba(0,0,0,.55) 32%, rgba(0,0,0,0) 82%);
+    pointer-events:none;
+  }
+  .refl .ch{opacity:.7}
+
+  #empty{
+    position:fixed;left:0;right:0;top:50%;z-index:5;
+    transform:translateY(-50%);
+    text-align:center;pointer-events:none;
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    color:rgba(170,220,245,.62);
+    letter-spacing:.42em;
+    font-size:clamp(13px,1.15vw,17px);
+    opacity:0;transition:opacity .8s ease;
+  }
+  #empty.show{opacity:1}
+  #empty .ring{
+    width:clamp(54px,5vw,78px);height:clamp(54px,5vw,78px);
+    margin:0 auto 24px;border-radius:50%;
+    border:1px solid rgba(150,225,255,.28);
+    box-shadow:0 0 34px rgba(90,210,255,.16) inset, 0 0 24px rgba(80,190,255,.10);
+    position:relative;
+    animation:ringBreath 6.5s ease-in-out infinite;
+  }
+  #empty .ring:before,#empty .ring:after{
+    content:"";position:absolute;left:50%;top:50%;width:1px;height:150%;
+    background:linear-gradient(to bottom, transparent, rgba(160,230,255,.35), transparent);
+    transform:translate(-50%,-50%);
+  }
+  #empty .ring:after{transform:translate(-50%,-50%) rotate(60deg)}
+  #empty .ring i{position:absolute;left:50%;top:50%;width:1px;height:150%;
+    background:linear-gradient(to bottom, transparent, rgba(160,230,255,.20), transparent);
+    transform:translate(-50%,-50%) rotate(-60deg)}
+  @keyframes ringBreath{
+    0%,100%{transform:scale(1);opacity:.72}
+    50%{transform:scale(1.055);opacity:1}
+  }
+  #empty .sub{margin-top:12px;letter-spacing:.24em;font-size:10px;color:rgba(150,200,225,.36)}
+
+  /* ------- HUD ------- */
+  #hud{
+    position:fixed;inset:0;z-index:6;pointer-events:none;
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Courier New",monospace;
+    font-size:10px;line-height:1.5;letter-spacing:.2em;
+    color:rgba(178,222,242,.46);
+    text-transform:uppercase;
+  }
+  #hud .corner{position:absolute;width:26px;height:26px;opacity:.55}
+  #hud .c1{left:14px;top:14px;border-left:1px solid rgba(170,230,250,.30);border-top:1px solid rgba(170,230,250,.30)}
+  #hud .c2{right:14px;top:14px;border-right:1px solid rgba(170,230,250,.30);border-top:1px solid rgba(170,230,250,.30)}
+  #hud .c3{left:14px;bottom:14px;border-left:1px solid rgba(170,230,250,.30);border-bottom:1px solid rgba(170,230,250,.30)}
+  #hud .c4{right:14px;bottom:14px;border-right:1px solid rgba(170,230,250,.30);border-bottom:1px solid rgba(170,230,250,.30)}
+  #hud .tl{position:absolute;left:clamp(22px,2.6vw,38px);top:clamp(18px,2.6vh,32px);max-width:40vw}
+  #hud .tr{position:absolute;right:clamp(22px,2.6vw,38px);top:clamp(18px,2.6vh,32px);text-align:right}
+  #hud .bl{position:absolute;left:clamp(22px,2.6vw,38px);bottom:clamp(20px,3.2vh,38px)}
+  #hud .br{position:absolute;right:clamp(22px,2.6vw,38px);bottom:clamp(20px,3.2vh,38px);text-align:right}
+  #hud .k{color:rgba(150,200,222,.30)}
+  #hud .v{color:rgba(200,242,255,.68)}
+  #hud .tag{
+    display:inline-block;padding:2px 6px 2px 7px;margin-right:8px;
+    border:1px solid rgba(140,220,245,.22);
+    color:rgba(160,235,255,.62);font-size:9px;letter-spacing:.26em;
+  }
+  #songName{
+    display:block;margin-top:7px;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    font-size:clamp(10px,1vw,13px);letter-spacing:.3em;color:rgba(190,235,250,.52);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw;
+  }
+  #tc{font-size:clamp(13px,1.25vw,17px);letter-spacing:.16em;color:rgba(214,246,255,.8);
+      text-shadow:0 0 16px rgba(90,210,255,.35)}
+  #prog{
+    position:fixed;left:0;bottom:0;width:100%;height:2px;z-index:6;pointer-events:none;
+    background:rgba(120,190,220,.06);
+  }
+  #progBar{
+    height:100%;width:100%;transform:scaleX(0);transform-origin:0 50%;
+    background:linear-gradient(90deg, rgba(90,190,255,.35), rgba(120,255,220,.85));
+    box-shadow:0 0 12px rgba(110,230,255,.55);
+    transition:transform .18s linear;
+  }
+  #boot{
+    position:fixed;inset:0;z-index:4;pointer-events:none;
+    background:radial-gradient(60% 50% at 50% 46%, rgba(30,120,150,.08), transparent 70%);
+    animation:bootBreath 4s ease-in-out infinite;
+  }
+  @keyframes bootBreath{0%,100%{opacity:.5}50%{opacity:1}}
+
+  @media (max-aspect-ratio: 4/5){
+    #lyrWrap{left:5vw;right:5vw;top:50%}
+    .line{font-size:clamp(21px,6.2vw,36px);line-height:1.5;letter-spacing:.04em}
+    .refl{opacity:.22}
+    #hud .tl{max-width:52vw}
+    #songName{max-width:52vw}
+    #hud .bl{display:none}
+    #hud .br{font-size:9px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .line.out{animation-duration:.25s}
+    #empty .ring{animation:none}
+    #boot{animation:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="fx"></canvas>
+<div id="grade"></div>
+<div id="boot"></div>
+
+<div id="lyrWrap"><div id="lyr"></div></div>
+<div id="empty">
+  <div class="ring"><i></i></div>
+  此曲无词
+  <div class="sub">STILLNESS UNDER THE ICE</div>
+</div>
+
+<div id="hud">
+  <div class="corner c1"></div><div class="corner c2"></div>
+  <div class="corner c3"></div><div class="corner c4"></div>
+  <div class="tl">
+    <span class="tag">CAVERN 540</span><span class="k">LAT</span> <span class="v">78°13′N</span>
+    <span id="songName">—</span>
+  </div>
+  <div class="tr">
+    <div><span class="k">TC</span> <span id="tc">00:00:00</span></div>
+    <div style="margin-top:5px"><span class="k">FRAME</span> <span id="frIdx" class="v">000000</span></div>
+  </div>
+  <div class="bl">
+    <div><span class="k">DEPTH</span> <span id="depth" class="v">0000 m</span></div>
+    <div style="margin-top:5px"><span class="k">TEMP</span> <span class="v">−48.6 °C</span></div>
+  </div>
+  <div class="br">
+    <div><span class="k">ISO</span> <span class="v">800</span> &nbsp; <span class="k">SHUTTER</span> <span class="v">1/48</span></div>
+    <div style="margin-top:5px"><span class="k">LENS</span> <span class="v">24mm T1.5</span></div>
+  </div>
+</div>
+<div id="prog"><div id="progBar"></div></div>
+
+<script src="540-aurora-ice-cavern.js"></script>
+<script src="540-aurora-ice-cavern-part2.js"></script>
+</body>
+</html>

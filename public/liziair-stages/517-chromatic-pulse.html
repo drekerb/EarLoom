@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>517 · 失焦记忆</title>
+<style>
+  :root{ --accent: rgb(150,165,255); --accent-soft: rgba(150,165,255,.55); }
+  html,body{ margin:0; height:100%; background:#050508; overflow:hidden; }
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+    -webkit-font-smoothing:antialiased; user-select:none;
+  }
+  #gl{
+    position:fixed; inset:0; width:100%; height:100%;
+    display:block; background:
+      radial-gradient(120% 90% at 50% 46%, #141426 0%, #08080f 46%, #030305 100%);
+  }
+  .pointerNone{ pointer-events:none; }
+
+  /* ---- 极简工业装饰：画框 ---- */
+  #frame{
+    position:fixed; left:3vw; right:3vw; top:3.4vh; bottom:3.4vh;
+    border:1px solid rgba(255,255,255,.075); pointer-events:none;
+    box-shadow: inset 0 0 120px rgba(0,0,0,.35);
+  }
+  #frame:before,#frame:after{
+    content:""; position:absolute; width:22px; height:22px; pointer-events:none;
+  }
+  #frame:before{ left:-1px; top:-1px; border-left:1px solid rgba(255,255,255,.22); border-top:1px solid rgba(255,255,255,.22); }
+  #frame:after{ right:-1px; bottom:-1px; border-right:1px solid rgba(255,255,255,.22); border-bottom:1px solid rgba(255,255,255,.22); }
+
+  /* ---- 左上：歌名 / 歌手 ---- */
+  #meta{
+    position:fixed; left:5.2vw; top:7vh; pointer-events:none; z-index:5;
+    max-width:44vw; color:#fff;
+  }
+  #brand{
+    font:500 9px/1.4 "Consolas","SFMono-Regular",monospace;
+    letter-spacing:.46em; text-transform:uppercase;
+    color:var(--accent-soft); opacity:.82; margin-bottom:14px;
+  }
+  #brand i{ display:inline-block; width:26px; height:1px; background:currentColor; vertical-align:middle; margin-right:10px; opacity:.7; }
+  #songName{
+    font-weight:600; font-size:clamp(14px,1.35vw,21px); letter-spacing:.14em;
+    color:rgba(255,255,255,.94); text-shadow:0 0 18px rgba(0,0,0,.9);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  #artist{
+    margin-top:8px; font:400 10px/1.6 "Consolas","SFMono-Regular",monospace;
+    letter-spacing:.22em; color:rgba(255,255,255,.55);
+    text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  #artist:before{ content:"— "; color:var(--accent-soft); }
+
+  /* ---- 右下：时间码 / 准星 ---- */
+  #tc{
+    position:fixed; right:5.2vw; bottom:7vh; z-index:5; pointer-events:none;
+    font:400 10px/1 "Consolas","SFMono-Regular",monospace;
+    letter-spacing:.24em; color:rgba(255,255,255,.68);
+    display:flex; align-items:center; gap:14px;
+  }
+  #tc .lbl{ color:var(--accent-soft); opacity:.65; letter-spacing:.3em; font-size:9px; }
+  #cross{
+    width:22px; height:22px; position:relative; opacity:.6;
+  }
+  #cross:before,#cross:after{
+    content:""; position:absolute; background:rgba(255,255,255,.65);
+  }
+  #cross:before{ left:50%; top:0; bottom:0; width:1px; transform:translateX(-.5px); }
+  #cross:after{ top:50%; left:0; right:0; height:1px; transform:translateY(-.5px); }
+  #cross span{
+    position:absolute; left:50%; top:50%; width:6px; height:6px;
+    border:1px solid var(--accent-soft); transform:translate(-50%,-50%); border-radius:50%;
+  }
+
+  /* ---- 空状态 ---- */
+  #empty{
+    position:fixed; left:0; right:0; top:0; bottom:0; z-index:4;
+    display:none; flex-direction:column; align-items:center; justify-content:center;
+    pointer-events:none; color:rgba(255,255,255,.62); text-align:center;
+    opacity:0; transition:opacity .8s ease;
+  }
+  #empty.on{ display:flex; opacity:1; }
+  #empty .line{ width:38px; height:1px; background:var(--accent-soft); opacity:.7; margin-bottom:26px; }
+  #empty .big{ font-size:clamp(16px,1.7vw,26px); font-weight:500; letter-spacing:.42em; text-indent:.42em; }
+  #empty .small{
+    margin-top:18px; font:400 9px/1.6 "Consolas","SFMono-Regular",monospace;
+    letter-spacing:.36em; color:rgba(255,255,255,.3); text-transform:uppercase;
+  }
+
+  /* ---- 无 WebGL 时的文本退路 ---- */
+  #fallback{
+    position:fixed; left:8vw; right:8vw; bottom:12vh; z-index:3;
+    display:none; text-align:center; color:#fff; pointer-events:none;
+    font-weight:600; font-size:clamp(18px,2.4vw,38px); letter-spacing:.1em;
+    line-height:1.45; text-shadow:0 0 28px var(--accent-soft), 0 3px 24px rgba(0,0,0,.9);
+  }
+  #fallback.on{ display:block; }
+  #fallback .prev{ font-size:.55em; opacity:.35; margin-bottom:20px; font-weight:400; }
+
+  @media (max-aspect-ratio: 3/4){
+    #meta{ left:7vw; top:8vh; max-width:72vw; }
+    #tc{ right:7vw; bottom:5.5vh; }
+    #frame{ left:5vw; right:5vw; }
+    #brand{ letter-spacing:.32em; margin-bottom:10px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    #empty{ transition-duration:.2s; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="frame" class="pointerNone"></div>
+
+<div id="meta">
+  <div id="brand"><i></i>Chromatic Pulse / 517</div>
+  <div id="songName">&nbsp;</div>
+  <div id="artist"></div>
+</div>
+
+<div id="tc" class="pointerNone">
+  <span class="lbl">TC</span>
+  <span id="tcVal">00:00:00</span>
+  <span id="cross"><span></span></span>
+</div>
+
+<div id="empty">
+  <div class="line"></div>
+  <div class="big">这首歌没有歌词</div>
+  <div class="small">just listen</div>
+</div>
+
+<div id="fallback"><div class="prev"></div><div class="cur"></div></div>
+
+<script src="517-chromatic-pulse.js"></script>
+<script src="517-chromatic-pulse-part2.js"></script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>542 · 雷暴云砧</title>
+<style>
+  :root{
+    --ac: rgb(158, 136, 255);
+    --ac-soft: rgba(158, 136, 255, .55);
+    --ink: #eef0ff;
+  }
+  html,body{
+    margin:0; padding:0; height:100%; width:100%;
+    background:#05060b; overflow:hidden;
+    color:#eef0ff;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    user-select:none;
+    cursor:crosshair;
+  }
+  #gl{position:fixed; inset:0; width:100%; height:100%; display:block; background:#05060b;}
+  #bolt{position:fixed; inset:0; width:100%; height:100%; display:block; pointer-events:none; mix-blend-mode:screen; opacity:.96;}
+  #veil{
+    position:fixed; inset:0; pointer-events:none;
+    background:
+      radial-gradient(120% 90% at 50% 30%, rgba(0,0,0,0) 40%, rgba(0,0,0,.55) 100%),
+      linear-gradient(180deg, rgba(4,4,10,0) 55%, rgba(3,3,8,.72) 100%);
+    z-index:2;
+  }
+
+  /* ---------------- instrumental state（唯一保留的屏幕文字） ---------------- */
+  #empty{
+    position:fixed; left:50%; top:50%; z-index:6;
+    opacity:0; transform:translate(-50%, calc(-50% + 8px));
+    transition:opacity .7s ease, transform .7s ease;
+    text-align:center;
+    pointer-events:none;
+  }
+  #empty.show{opacity:1; transform:translate(-50%,-50%);}
+  #empty .big{
+    font-size:clamp(22px,2.7vw,42px);
+    font-weight:800; letter-spacing:.34em;
+    color:rgba(214,218,255,.72);
+    text-shadow:0 0 30px rgba(140,120,255,.45);
+  }
+  #empty .sub{
+    margin-top:14px;
+    font:400 11px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;
+    letter-spacing:.32em;
+    color:rgba(180,186,220,.42);
+  }
+
+  /* ---------------- HUD ---------------- */
+  #hud{position:fixed; inset:0; z-index:8; pointer-events:none; font:400 11px/1.5 ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace; letter-spacing:.14em; color:rgba(206,210,240,.5);}
+  .corner{position:absolute; display:flex; flex-direction:column; gap:4px;}
+  .tl{left:clamp(16px,2.4vw,38px); top:clamp(14px,2.2vh,30px);}
+  .tr{right:clamp(16px,2.4vw,38px); top:clamp(14px,2.2vh,30px); align-items:flex-end; text-align:right;}
+  .bl{left:clamp(16px,2.4vw,38px); bottom:clamp(14px,2.2vh,30px);}
+  .br{right:clamp(16px,2.4vw,38px); bottom:clamp(14px,2.2vh,30px); align-items:flex-end; text-align:right;}
+  .song{
+    font:800 clamp(12px,1.15vw,17px)/1.35 "PingFang SC","Microsoft YaHei",sans-serif;
+    letter-spacing:.12em; color:rgba(236,238,255,.82);
+    text-shadow:0 0 18px rgba(120,100,255,.35);
+    max-width:34vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .artist{font:400 10px/1.5 ui-monospace,monospace; letter-spacing:.2em; color:rgba(190,196,230,.44);}
+  .tcode{
+    font-size:clamp(12px,1.05vw,16px);
+    letter-spacing:.16em; color:rgba(224,228,255,.78);
+    font-variant-numeric:tabular-nums;
+    text-shadow:0 0 14px rgba(140,120,255,.4);
+  }
+  .tag{font-size:9px; letter-spacing:.26em; color:rgba(180,186,220,.36);}
+  .tag b{color:rgba(210,170,255,.75); font-weight:400;}
+  .mono{font-size:9px; letter-spacing:.22em; color:rgba(180,186,220,.38);}
+  .bar{margin-top:6px; width:min(24vw,240px); height:1px; background:rgba(190,196,240,.16); position:relative; overflow:hidden;}
+  .bar i{position:absolute; left:0; top:0; bottom:0; width:0%; background:linear-gradient(90deg, rgba(150,120,255,.2), rgba(210,200,255,.9)); box-shadow:0 0 10px rgba(160,130,255,.9);}
+  .edge-tick{position:absolute; width:1px; height:26px; background:linear-gradient(180deg,rgba(200,205,255,.4),rgba(200,205,255,0));}
+  #reticle{position:absolute; left:50%; top:50%; width:0; height:0; opacity:.34;}
+  #reticle:before,#reticle:after{content:""; position:absolute; background:rgba(214,220,255,.6);}
+  #reticle:before{width:16px; height:1px; left:-8px; top:0;}
+  #reticle:after{width:1px; height:16px; left:0; top:-8px;}
+  #reticle b{position:absolute; left:-2px; top:-2px; width:4px; height:4px; border:1px solid rgba(214,220,255,.75); border-radius:50%;}
+  #vflash{position:fixed; inset:0; z-index:4; pointer-events:none; background:radial-gradient(70% 70% at 50% 40%, rgba(210,200,255,.85), rgba(120,90,255,.35) 45%, rgba(60,40,140,0) 75%); opacity:0; mix-blend-mode:screen;}
+  @media (max-width:700px){
+    .tl .artist,.br,.bl .mono{display:none;}
+    .song{max-width:52vw; font-size:12px;}
+    #reticle{opacity:.18;}
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="bolt"></canvas>
+<div id="vflash"></div>
+<div id="veil"></div>
+
+<div id="empty">
+  <div class="big">器 乐 · 云 中 无 词</div>
+  <div class="sub">NO LYRIC — LISTEN TO THE THUNDER</div>
+</div>
+
+<div id="hud">
+  <div class="corner tl">
+    <div class="song" id="songName">— — —</div>
+    <div class="artist" id="songArtist"></div>
+  </div>
+  <div class="corner tr">
+    <div class="tcode" id="tcode">00:00:00</div>
+    <div class="tag">STORM FEED <b>●</b> 10 KM</div>
+  </div>
+  <div class="corner bl">
+    <div class="mono">NIMBUS 542 / CUMULONIMBUS</div>
+    <div class="bar"><i id="prog"></i></div>
+  </div>
+  <div class="corner br">
+    <div class="mono" id="coord">ALT 10 400 M / WIND 46</div>
+  </div>
+  <div id="reticle"><b></b></div>
+</div>
+
+<script src="542-thunderhead-cumulonimbus.js"></script>
+<script id="stage-src" src="542-thunderhead-cumulonimbus-part2.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>603 · 折曲红绸</title>
+<style>
+  html,body{margin:0;height:100%;background:#030304;overflow:hidden}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #veil{position:fixed;inset:0;pointer-events:none;z-index:3;
+    background:
+      radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 34%, rgba(0,0,0,.34) 72%, rgba(0,0,0,.72) 100%),
+      linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,0) 20%, rgba(0,0,0,0) 76%, rgba(0,0,0,.52) 100%)}
+  #flash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;
+    background:radial-gradient(ellipse at 50% 42%, rgba(255,46,24,0) 22%, rgba(255,34,18,.20) 68%, rgba(255,110,70,.34) 100%);
+    mix-blend-mode:screen}
+  .hud{position:fixed;z-index:6;pointer-events:none;font:400 11px/1.4 "SF Mono","Consolas","PingFang SC","Microsoft YaHei",monospace;
+    letter-spacing:.17em;color:rgba(255,96,74,.55);text-shadow:0 0 12px rgba(255,20,10,.22);white-space:nowrap}
+  #tc{left:3.0vw;top:3.2vh}
+  #wm{right:3.0vw;top:3.2vh;max-width:48vw;overflow:hidden;text-overflow:ellipsis;
+    color:rgba(255,226,218,.46);letter-spacing:.14em}
+  #bl{left:3.0vw;bottom:3.0vh;color:rgba(255,96,74,.42)}
+  #br{right:3.0vw;bottom:2.7vh;text-align:right;color:rgba(255,96,74,.32)}
+  #br b{display:inline-block;width:7px;height:7px;border:1px solid rgba(255,96,74,.38);
+    border-radius:50%;vertical-align:-1px;margin-left:8px}
+  #br i{display:inline-block;width:22px;height:1px;background:rgba(255,96,74,.24);
+    vertical-align:3px;margin-left:8px}
+  #empty{position:fixed;z-index:6;left:50%;top:64%;transform:translate(-50%,-50%);
+    text-align:center;opacity:0;transition:opacity .55s ease;pointer-events:none;
+    font:400 12px/1.9 "SF Mono","Consolas","PingFang SC","Microsoft YaHei",monospace;
+    letter-spacing:.42em;color:rgba(255,126,104,.46);text-shadow:0 0 18px rgba(255,20,10,.20)}
+  #empty b{display:block;margin-top:.7em;font-size:10px;letter-spacing:.30em;color:rgba(255,120,96,.26)}
+  #empty.on{opacity:1}
+  @media (max-aspect-ratio: 3/4){
+    #wm{max-width:64vw}
+    #bv{display:none}
+    .hud{font-size:9px;letter-spacing:.13em}
+  }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="veil"></div>
+<div id="flash"></div>
+<div id="tc" class="hud">00:00:00</div>
+<div id="wm" class="hud">LIZI · 折曲红绸</div>
+<div id="bl" class="hud">603 · FOLDED METAL RIBBON</div>
+<div id="br" class="hud"><span id="bv">RPM --- · CRIMSON / CARBON</span><i></i><b></b></div>
+<div id="empty"><span>NO LYRICS</span><b>折曲红绸 · 603</b></div>
+<script id="three-lib" src="603-folded-metal-ribbon-red.js"></script>
+<script src="603-folded-metal-ribbon-red-part2.js"></script>
+</body></html>

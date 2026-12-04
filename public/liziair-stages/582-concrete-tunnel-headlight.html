@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>582 · 隧道远光灯</title>
+<style>
+  :root{ --accent: rgb(255,153,34); }
+  html,body{margin:0;height:100%;background:#03050a;overflow:hidden}
+  #stage{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 46%,#0a1018 0%,#04070c 62%,#010204 100%)}
+  #stage canvas{display:block;width:100%;height:100%}
+  #vig{position:fixed;inset:0;pointer-events:none;
+       background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 30%,rgba(0,0,0,.42) 72%,rgba(0,0,0,.80) 100%)}
+  #scan{position:fixed;inset:0;pointer-events:none;opacity:.16;
+        background:repeating-linear-gradient(to bottom,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,0) 1px 3px)}
+  #flare{position:fixed;inset:-4%;pointer-events:none;opacity:0;mix-blend-mode:screen;
+         background:radial-gradient(ellipse 58% 26% at 50% 47%,rgba(255,246,224,.92),rgba(255,178,86,.42) 42%,rgba(255,120,20,0) 72%);
+         filter:blur(5px);transition:opacity .05s linear}
+  #hud{position:fixed;inset:0;pointer-events:none;font-family:"SF Mono",Consolas,"Courier New",monospace;
+       color:rgba(226,232,240,.72);text-shadow:0 1px 6px rgba(0,0,0,.9)}
+  #hud .tc{position:absolute;left:3.2vw;top:3.4vh;font-size:clamp(10px,1.05vw,15px);letter-spacing:.18em;color:var(--accent)}
+  #hud .rec{position:absolute;left:3.2vw;top:6.6vh;font-size:clamp(8px,.8vw,11px);letter-spacing:.34em;opacity:.55}
+  #hud .rec i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff4a2a;
+               box-shadow:0 0 10px #ff4a2a;margin-right:7px;vertical-align:middle;
+               animation:blink 1.6s steps(2,end) infinite}
+  @keyframes blink{50%{opacity:.15}}
+  #hud .song{position:absolute;right:3.2vw;top:3.4vh;max-width:44vw;text-align:right;
+             font-size:clamp(9px,.82vw,12px);letter-spacing:.22em;opacity:.5;
+             white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #hud .km{position:absolute;right:3.2vw;bottom:3.4vh;font-size:clamp(9px,.82vw,12px);letter-spacing:.24em;opacity:.38}
+  #hud .empty{position:absolute;left:50%;bottom:12vh;transform:translateX(-50%);
+              font-size:clamp(10px,1vw,13px);letter-spacing:.42em;opacity:0;transition:opacity .5s;color:rgba(210,220,235,.5)}
+  #cross{position:fixed;left:50%;top:47%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;opacity:.30}
+  #cross:before,#cross:after{content:"";position:absolute;background:rgba(220,230,245,.8)}
+  #cross:before{left:50%;top:0;width:1px;height:100%;transform:translateX(-.5px)}
+  #cross:after{top:50%;left:0;height:1px;width:100%;transform:translateY(-.5px)}
+  .brk{position:fixed;width:26px;height:26px;pointer-events:none;opacity:.28}
+  .brk.tl{left:3vw;top:11vh;border-left:1px solid rgba(220,230,245,.6);border-top:1px solid rgba(220,230,245,.6)}
+  .brk.br{right:3vw;bottom:9vh;border-right:1px solid rgba(220,230,245,.6);border-bottom:1px solid rgba(220,230,245,.6)}
+  @media (max-width:720px){
+    #hud .song{max-width:56vw}
+    #hud .km{display:none}
+    #cross{opacity:.18}
+  }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="vig"></div>
+<div id="scan"></div>
+<div id="flare"></div>
+<div id="cross"></div>
+<div class="brk tl"></div>
+<div class="brk br"></div>
+<div id="hud">
+  <div class="tc" id="tc">00:00:00</div>
+  <div class="rec"><i></i>CONCRETE&nbsp;TUNNEL&nbsp;/&nbsp;NIGHT&nbsp;RUN</div>
+  <div class="song" id="song"></div>
+  <div class="km" id="km">SODIUM&nbsp;·&nbsp;HIGH&nbsp;BEAM</div>
+  <div class="empty" id="empty">无歌词 · 纯音乐</div>
+</div>
+<script src="582-concrete-tunnel-headlight.js"></script>
+<script src="582-concrete-tunnel-headlight-part2.js"></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+import {hasArtwork,artworkUrl,artworkKey} from './track-art.mjs';
+export function installSceneDepth({getTrack,enabled}){
+ const art=document.querySelector('#scene-art'),world=document.querySelector('.scene-world');if(!art||!world)return;
+ const label=document.createElement('span');label.className='scene-cover-title';art.append(label);
+ const back=document.createElement('span');back.className='scene-art-back';art.append(back);
+ const canvas=document.createElement('canvas');canvas.className='cover-particle-field';canvas.setAttribute('aria-hidden','true');art.append(canvas);
+ const context=canvas.getContext('2d'),sample=document.createElement('canvas'),pixels=sample.getContext('2d',{willReadFrequently:true});sample.width=sample.height=64;
+ let yaw=0,pitch=0,targetYaw=0,targetPitch=0,drag=null,moved=false,frame=0,last=0,key=null,points=[],loaded=null,pendingImage=null,metadataKey=null,backVisible=false;
+ const setBack=()=>{const track=getTrack();const nextKey=JSON.stringify([artworkKey(track),track?.title,track?.artist,window.minelinkPreferences?.visual?.back]);if(nextKey===metadataKey)return;metadataKey=nextKey;label.replaceChildren();const labelTitle=document.createElement('strong');labelTitle.textContent=track?.title||'';const labelArtist=document.createElement('small');labelArtist.textContent=track?.artist||'本地音乐';label.append(labelTitle,labelArtist);back.replaceChildren();const mark=document.createElement('span');mark.className='back-emblem';mark.textContent='M';const title=document.createElement('strong');title.textContent=track?.title||'MineLink';const artist=document.createElement('small');artist.textContent=track?.artist||'本地音乐';const hint=document.createElement('em');hint.textContent='原声相伴 · 自由聆听';const style=window.minelinkPreferences?.visual?.back||'sleeve';back.dataset.style=style;if(hasArtwork(track)&&style==='sleeve'){const texture=document.createElement('img');texture.className='back-art';texture.src=artworkUrl(track,true);texture.alt='';const disc=document.createElement('span');disc.className='back-disc';const thumbnail=document.createElement('img');thumbnail.src=artworkUrl(track,true);thumbnail.alt='';disc.append(thumbnail);back.append(texture,disc);}else back.append(mark);back.append(title,artist,hint);};
+ const visible=()=>document.body.classList.contains('scene-mode')&&!document.body.classList.contains('focus-listening')&&!document.querySelector('#lyrics-dialog')?.open;
+ const cancelPending=()=>{if(loaded&&pendingImage)pendingImage.removeEventListener('load',loaded);loaded=null;pendingImage=null;};
+ const load=()=>{const image=art.querySelector('.scene-continuous-cover');const current=image?.src||'';setBack();if(current===key)return;cancelPending();key=current;points=[];if(!image)return;
+  const collect=()=>{if(pendingImage===image){loaded=null;pendingImage=null;}if(!visible()||image.src!==key||!image.naturalWidth)return;try{pixels.clearRect(0,0,64,64);pixels.drawImage(image,0,0,64,64);points=[];const data=pixels.getImageData(0,0,64,64).data;for(let y=0;y<64;y+=2)for(let x=0;x<64;x+=2){const n=(y*64+x)*4;points.push({x:x/64-.5,y:y/64-.5,z:Math.sin(x*1.7+y*.8)*.04,r:data[n],g:data[n+1],b:data[n+2],seed:x+y*64});}}catch{points=[];}if(!frame&&document.body.classList.contains('scene-mode')&&!document.body.classList.contains('focus-listening'))frame=requestAnimationFrame(draw);};
+  if(image.complete)collect();else{loaded=collect;pendingImage=image;image.addEventListener('load',collect,{once:true});}
+ };
+ const draw=now=>{frame=0;const moving=Boolean(drag)||Math.abs(targetYaw-yaw)>.02||Math.abs(targetPitch-pitch)>.02;
+  if(last&&now-last<(document.documentElement.dataset.activity==='lowest'?250:document.documentElement.dataset.activity==='normal'?33:document.documentElement.dataset.activity==='covered'?65:moving?16:33)){frame=requestAnimationFrame(draw);return;}if(!visible())return;
+  const dt=last?Math.min(40,now-last):16;last=now;const blend=1-Math.exp(-dt/80);yaw+=(targetYaw-yaw)*blend;pitch+=(targetPitch-pitch)*blend;
+  const cosine=Math.cos(yaw*Math.PI/180);const nextBack=backVisible?cosine<.025:cosine<-.025;if(nextBack!==backVisible){backVisible=nextBack;art.classList.toggle('show-back',backVisible);}
+  art.style.setProperty('--orbit-y',yaw.toFixed(3)+'deg');art.style.setProperty('--orbit-x',pitch.toFixed(3)+'deg');
+  if(context&&enabled()){const quality=window.minelinkPreferences?.visual?.quality||'balanced',limit=quality==='low'?(moving?320:160):quality==='high'?(moving?640:480):(moving?480:256);const size=Math.min(limit,Math.max(160,art.clientWidth));if(canvas.width!==size){canvas.width=canvas.height=size;}context.clearRect(0,0,size,size);for(const p of points){const depth=p.z+Math.sin(now*.001+p.seed)*.008,scale=1/(1-depth),x=size/2+(p.x+depth*Math.sin(yaw*Math.PI/180))*size*scale,y=size/2+(p.y-depth*Math.sin(pitch*Math.PI/180))*size*scale;context.fillStyle='rgba('+p.r+','+p.g+','+p.b+','+(drag?.85:.45)+')';context.beginPath();context.arc(x,y,(drag?1.7:1.1)*size/Math.max(1,art.clientWidth),0,Math.PI*2);context.fill();}}
+  if(moving||document.body.classList.contains('playing'))frame=requestAnimationFrame(draw);
+ };
+ const start=()=>{if(!visible()){cancelPending();if(frame)cancelAnimationFrame(frame);frame=0;canvas.width=canvas.height=1;points=[];key=null;return;}load();if(!frame&&document.body.classList.contains('scene-mode'))frame=requestAnimationFrame(draw);};
+ const dialog=document.querySelector('#lyrics-dialog');if(dialog)new MutationObserver(start).observe(dialog,{attributes:true,attributeFilter:['open']});
+ new MutationObserver(start).observe(document.querySelector('#scene-art-image'),{childList:true,subtree:true,attributes:true,attributeFilter:['src']});new MutationObserver(start).observe(document.body,{attributes:true,attributeFilter:['class']});
+ world.addEventListener('pointerdown',event=>{if(!enabled()||![0,2].includes(event.button)||event.target.closest('#scene-shelves'))return;drag={x:event.clientX,y:event.clientY,yaw:targetYaw,pitch:targetPitch};moved=false;start();});
+ world.addEventListener('pointermove',event=>{if(!drag)return;const dx=event.clientX-drag.x,dy=event.clientY-drag.y;if(Math.hypot(dx,dy)>5){moved=true;if(!world.hasPointerCapture(event.pointerId)){try{world.setPointerCapture(event.pointerId);}catch{}}}targetYaw=drag.yaw+dx*.45;targetPitch=Math.max(-70,Math.min(70,drag.pitch-dy*.25));});
+ const release=()=>{drag=null;};world.addEventListener('pointerup',release);world.addEventListener('pointercancel',release);world.addEventListener('lostpointercapture',release);world.addEventListener('contextmenu',event=>event.preventDefault());
+ world.addEventListener('click',event=>{if(moved){event.preventDefault();event.stopImmediatePropagation();moved=false;}},true);
+ world.addEventListener('dblclick',event=>{if(event.target.closest('#scene-shelves'))return;targetYaw=targetPitch=0;});
+ window.addEventListener('minelink-preferences',()=>{metadataKey=null;start();});
+ start();
+}

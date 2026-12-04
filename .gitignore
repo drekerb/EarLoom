@@ -1,0 +1,116 @@
+# User library, account state, playback history and local browser profiles
+/data/
+/work/
+/诊断数据/
+/.codex/
+/profile/
+/profiles/
+/user-data/
+
+# Build output and caches
+/dist/
+/build/
+/.cache/
+/.pnpm-store/
+/node_modules/
+/coverage/
+/test-results/
+/playwright-report/
+/screenshots/
+/tests/output/
+/tests/artifacts/
+
+# Generated Python environments, bytecode and workers
+__pycache__/
+*.py[cod]
+/.venv/
+/venv/
+/env/
+/runtime/node.exe
+/runtime/workers/
+/vendor/applemusic-runtime/
+/vendor/musicdl-runtime/
+/packaging/.venv/
+
+# Downloaded / compiled Electron distribution files
+/MineLink.exe
+/Earloom.exe
+/native/*.exe
+/chrome_*.pak
+/d3dcompiler_47.dll
+/dxcompiler.dll
+/dxil.dll
+/ffmpeg.dll
+/icudtl.dat
+/libEGL.dll
+/libGLESv2.dll
+/resources.pak
+/snapshot_blob.bin
+/v8_context_snapshot.bin
+/vk_swiftshader.dll
+/vk_swiftshader_icd.json
+/vulkan-1.dll
+/LICENSES.chromium.html
+
+# Machine-specific logs, dumps and temporary captures
+error_log.txt
+*.log
+*.log.*
+**/error_log.txt
+*.dmp
+*.etl
+*.trace
+*.har
+*.heapsnapshot
+
+# Credentials, local databases and browser state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.ldb
+**/Cookies
+**/Login Data
+**/Local State
+**/Network/Cookies
+
+# Model weights are fetched at a pinned revision by the Windows release workflow
+/models/whisper-small/*
+!/models/whisper-small/MODEL.json
+!/models/whisper-small/
+
+# Local test and maintenance notes are not product documentation
+/AGENTS.md
+/SOURCE_OF_TRUTH.md
+/任务续接与验收清单.md
+/性能测量.md
+/验证记录.md
+/架构验证结果.md
+/内存与恢复验收.md
+/软件全面检查报告-*.md
+/*验收*.md
+/专注内存与歌词验证-*.md
+/资源释放与歌词位移验收-*.md
+/功能与恢复默认验收-*.md
+/本轮自启动与资源检查-*.md
+/Windows本地格式接入*.md
+/Windows便携版实测*.json
+/Windows三平台回归*.json
+/Windows下载对照*.txt
+/Windows音质验证*.txt
+/1
+
+# Apple Music upstream media tools exceed GitHub's 100 MB per-file limit
+/vendor/applemusic-upstream/bin/ffmpeg.exe
+/vendor/applemusic-upstream/bin/ffprobe.exe
+
+# Local QA measurement harness (hardcodes machine-specific absolute paths)
+/tools/qa/

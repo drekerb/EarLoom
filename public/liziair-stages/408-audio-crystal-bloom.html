@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>音生晶簇</title>
+<style>
+  :root { --accent: 138, 190, 255; --ink: 236, 241, 255; --fit: 1; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05060a; color: rgb(var(--ink)); }
+  body {
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: ""; position: fixed; inset: -12%; z-index: 0;
+    background:
+      radial-gradient(46% 52% at 50% 36%, rgba(var(--accent), 0.15), rgba(0, 0, 0, 0) 72%),
+      radial-gradient(82% 88% at 50% 112%, rgba(var(--accent), 0.08), rgba(0, 0, 0, 0) 74%),
+      #05060a;
+  }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+  #meta {
+    position: fixed; z-index: 3; top: clamp(18px, 3.2vh, 36px); left: clamp(20px, 3.4vw, 48px);
+    pointer-events: none; max-width: 62vw;
+  }
+  #metaTitle {
+    font-size: clamp(11px, 0.95vw, 14px); letter-spacing: 0.2em; color: rgba(var(--ink), 0.8);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #metaSub {
+    margin-top: 7px; font-size: clamp(9px, 0.78vw, 11px); letter-spacing: 0.28em;
+    text-transform: uppercase; color: rgba(var(--ink), 0.34);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #signal {
+    position: fixed; z-index: 3; top: clamp(20px, 3.4vh, 38px); right: clamp(20px, 3.4vw, 48px);
+    display: flex; align-items: flex-end; gap: 5px; height: 20px; pointer-events: none;
+  }
+  #signal i {
+    display: block; width: 2px; height: 20px; border-radius: 1px;
+    background: rgba(var(--accent), 0.9); opacity: 0.55;
+    transform: scaleY(0.12); transform-origin: bottom;
+    transition: transform 0.12s linear, opacity 0.2s linear;
+  }
+  #lyrics {
+    position: fixed; left: 0; right: 0; bottom: clamp(42px, 10vh, 118px); z-index: 4;
+    padding: 0 5vw; display: flex; flex-direction: column; align-items: center;
+    justify-content: flex-end; gap: clamp(9px, 1.9vh, 22px); pointer-events: none;
+  }
+  #lyrics::before {
+    content: ""; position: absolute; z-index: -1; left: 50%; bottom: -6vh;
+    width: min(140vw, 1500px); height: 60vh; transform: translateX(-50%);
+    background: radial-gradient(50% 60% at 50% 70%, rgba(5, 6, 10, 0.72), rgba(5, 6, 10, 0) 72%);
+  }
+  .slot {
+    max-width: min(92vw, 1140px); text-align: center; line-height: 1.46;
+    white-space: pre-wrap; overflow-wrap: break-word;
+  }
+  .slot.prev, .slot.next {
+    font-size: clamp(13px, 1.28vw, 19px); letter-spacing: 0.09em;
+    color: rgba(var(--ink), 0.2); transition: opacity 0.5s ease; min-height: 1.3em;
+  }
+  .slot.now {
+    font-size: calc(clamp(23px, 4vw, 55px) * var(--fit, 1));
+    font-weight: 500; letter-spacing: 0.045em; color: rgb(var(--ink));
+    text-shadow: 0 0 34px rgba(var(--accent), 0.3);
+  }
+  .ch { color: rgba(var(--ink), 0.33); transition: color 0.16s linear; }
+  .ch.on { color: rgba(var(--ink), 0.98); text-shadow: 0 0 18px rgba(var(--accent), 0.6); }
+  #nowBar {
+    display: block; width: min(44vw, 330px); height: 1px; margin: clamp(10px, 1.5vh, 18px) auto 0;
+    background: rgba(var(--ink), 0.1); border-radius: 1px; overflow: hidden;
+  }
+  #nowBar span {
+    display: block; width: 100%; height: 100%; transform: scaleX(0); transform-origin: left center;
+    background: linear-gradient(90deg, rgba(var(--accent), 0.15), rgba(var(--accent), 0.95));
+  }
+  .empty {
+    display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 2vh, 20px);
+    font-size: clamp(12px, 1.05vw, 15px); letter-spacing: 0.46em;
+    color: rgba(var(--ink), 0.36); padding-left: 0.46em;
+  }
+  .empty .rule {
+    display: block; width: min(26vw, 148px); height: 1px;
+    background: linear-gradient(90deg, rgba(var(--accent), 0), rgba(var(--accent), 0.6), rgba(var(--accent), 0));
+  }
+  .hidden { display: none !important; }
+  @media (max-width: 640px) {
+    #signal { display: none; }
+    .slot.now { letter-spacing: 0.02em; }
+    #lyrics { bottom: clamp(34px, 8vh, 70px); padding: 0 6vw; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="meta">
+  <div id="metaTitle"></div>
+  <div id="metaSub"></div>
+</div>
+
+<div id="signal"><i></i><i></i><i></i></div>
+
+<div id="lyrics">
+  <div class="slot prev" id="slotPrev"></div>
+  <div class="slot now" id="slotNow"><span id="nowText"></span><span id="nowBar"><span></span></span></div>
+  <div class="slot next" id="slotNext"></div>
+  <div class="empty hidden" id="emptyState"><span class="rule"></span><span id="emptyLabel">纯音乐 · 无歌词</span></div>
+</div>
+<script src="408-audio-crystal-bloom.js"></script>
+</body>
+</html>

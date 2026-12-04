@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'"><style>body{margin:0;padding:14px 36px;background:#0b1511dd;border-radius:22px;color:#bcf0d7;font-family:'Microsoft YaHei UI';text-align:center;-webkit-app-region:drag;user-select:none}p{margin:0;font-size:22px;font-weight:600}small{display:block;color:#8ba394;margin-top:9px}button{position:absolute;right:10px;top:7px;width:25px;height:25px;padding:0;border-radius:50%;background:linear-gradient(150deg,#ffffff22,transparent 74%),#18211f22;border:1px solid #d3e8e638;box-shadow:inset 0 1px #ffffff17;color:#dae7e1;-webkit-app-region:no-drag;cursor:pointer}button:hover{background-color:#ffffff25}#current span{white-space:pre;color:var(--unsung,#cbd7e3);transition:color .1s,text-shadow .1s}#current .sung{color:var(--sung,#58b7ff)}#current .current{text-shadow:0 0 7px var(--sung,#58b7ff)}.jump #current .current{display:inline-block;transform:translateY(-2px)}small{font-size:14px}.transparent-style{background:transparent;border-radius:0}.transparent-style #current{text-shadow:1px 1px 1px #000,-1px -1px 1px #000}.transparent-style #current .current{text-shadow:1px 1px 1px #000,-1px -1px 1px #000}#current{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#line-viewport{overflow:hidden;width:100%;padding:3px 0}#current{width:max-content;min-width:100%;overflow:visible;text-overflow:clip;line-height:1.4;transition:transform .12s linear}#next{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}.transparent-style{padding-top:10px;padding-bottom:10px}.transparent-style #next{text-shadow:1px 1px 2px #000,-1px -1px 2px #000}
+.glass-text-style{background:transparent;border-radius:0}
+.glass-text-style #close{display:none}
+.glass-text-style #current span,.glass-text-style #next{
+ -webkit-text-stroke:.45px #ffffff55;
+ text-shadow:0 1px 2px #081016cf,0 2px 5px #08101670;
+}
+.glass-text-style #current .sung{color:var(--sung)}
+.glass-text-style #current .current{
+ text-shadow:0 0 5px var(--sung),0 1px 2px #081016cf,0 2px 5px #08101670;
+}
+.glass-text-style #next{color:var(--unsung)}
+#interlude{position:absolute;right:18px;top:22px;width:40px;height:13px;display:flex;gap:3px;align-items:end}#interlude[hidden]{display:none}#interlude i{width:5px;height:100%;border-radius:4px;background:var(--sung);transform:scaleY(var(--band,.1));transform-origin:bottom}
+</style></head><body><button id="close">×</button><div id="line-viewport"><p id="current"></p></div><small id="next"></small><span id="interlude" aria-hidden="true" hidden><i></i><i></i><i></i><i></i><i></i></span><script type="module" src="lyrics.js"></script></body></html>

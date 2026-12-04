@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<script src="runtime.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>510 · 积木字墙</title>
+<style>
+  html,body{margin:0;height:100%;background:#04060b;overflow:hidden}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #empty{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+    pointer-events:none;color:#7d8cab;letter-spacing:.5em;text-indent:.5em;
+    font:400 clamp(13px,1.05vw,17px)/1.8 "PingFang SC","Microsoft YaHei",sans-serif}
+  #empty.on{display:flex}
+  #errBox{position:fixed;left:16px;bottom:16px;max-width:72vw;color:#ff9d9d;
+    font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;display:none}
+  #freeHint{position:fixed;left:50%;bottom:8.5vh;transform:translateX(-50%);padding:7px 14px;
+    border-radius:999px;background:rgba(10,14,26,.55);border:1px solid rgba(160,180,255,.16);
+    color:rgba(214,224,255,.72);font:500 clamp(11px,.9vw,13px)/1.5 "PingFang SC","Microsoft YaHei",sans-serif;
+    letter-spacing:.12em;pointer-events:none;opacity:0;transition:opacity .35s}
+  #freeHint.on{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="empty"></div>
+<div id="errBox"></div>
+<div id="freeHint">拖动旋转 · 滚轮拉近拉远</div>
+<script src="510-block-wall.js"></script>
+</body>
+</html>
