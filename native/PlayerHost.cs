@@ -42,7 +42,7 @@ internal sealed class PlayerContext : ApplicationContext {
     long uiBytes, uiPrivate;
     double uiCpuMS;
     int uiProcesses;
-    string trackId, title = "MineLink", error;
+    string trackId, title = "EarLoom", error;
     double generation;
     bool introEntered;
     DesktopLyrics lyricsWindow;
@@ -78,7 +78,7 @@ internal sealed class PlayerContext : ApplicationContext {
             menu.Items.Add("下一首", null, delegate { Emit(new { type = "action", action = "next" }); });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("完全退出", null, delegate { Emit(new { type = "action", action = "quit" }); });
-            tray = new NotifyIcon { Text = "MineLink · 后台播放", Icon = TrayIcon(), ContextMenuStrip = menu, Visible = true };
+            tray = new NotifyIcon { Text = "EarLoom · 后台播放", Icon = TrayIcon(), ContextMenuStrip = menu, Visible = true };
             tray.DoubleClick += delegate { SafeShowUI(); };
             showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\MineLink.ShowUI." + new Uri(url).Port);
             quitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\MineLink.Quit." + new Uri(url).Port);
@@ -141,7 +141,7 @@ internal sealed class PlayerContext : ApplicationContext {
         switch (type) {
             case "load":
                 player.Close(); opened = false; duration = 0; error = null; deferredSeek = Math.Max(0,Number(cmd,"position",0));
-                trackId = Text(cmd, "trackId", null); title = Text(cmd, "title", "MineLink");
+                trackId = Text(cmd, "trackId", null); title = Text(cmd, "title", "EarLoom");
                 generation=Number(cmd,"generation",generation+1);
                 lyricTimes.Clear();lyricTexts.Clear();
                 if(cmd.ContainsKey("lyrics"))foreach(object item in (System.Collections.IEnumerable)cmd["lyrics"]){
@@ -180,7 +180,7 @@ internal sealed class PlayerContext : ApplicationContext {
         if(lyricsWindow==null||!lyricsWindow.Visible)return;
         int index=-1;double position=opened?player.Position.TotalSeconds:0;
         for(int i=0;i<lyricTimes.Count&&lyricTimes[i]<=position;i++)index=i;
-        string current=index>=0?lyricTexts[index]:(trackId==null?"MineLink · 等待播放":title);
+        string current=index>=0?lyricTexts[index]:(trackId==null?"EarLoom · 等待播放":title);
         string next=index+1<lyricTexts.Count?lyricTexts[index+1]:(lyricTexts.Count==0?"暂无歌词，可在播放器中导入 LRC":"");
         lyricsWindow.SetLines(current,next);
     }
@@ -200,7 +200,7 @@ internal sealed class PlayerContext : ApplicationContext {
                 uiBytes = uiBytes, uiPrivate = uiPrivate, uiCpuMS = uiCpuMS, uiProcesses = uiProcesses, uiPid = uiPid, uiVisible = uiJob != IntPtr.Zero });
         }
         if (tray != null) {
-            string text = "MineLink · " + (trackId == null ? "音乐空间" : (paused ? "已暂停 · " : "正在播放 · ") + title);
+            string text = "EarLoom · " + (trackId == null ? "音乐空间" : (paused ? "已暂停 · " : "正在播放 · ") + title);
             tray.Text = text.Length > 63 ? text.Substring(0, 63) : text;
         }
         lastReport = DateTime.UtcNow;
@@ -281,7 +281,7 @@ internal sealed class PlayerContext : ApplicationContext {
             Win.TerminateJobObject(uiJob, 0); Win.CloseHandle(uiJob); uiJob = IntPtr.Zero;
             uiPid = 0; uiBytes = 0; uiPrivate = 0; uiProcesses = 0; uiCpuMS = 0;
             Emit(new { type = "ui", visible = false });
-            if (!minimizeNotice && tray != null) { tray.ShowBalloonTip(2500, "MineLink 已收起", "音乐继续播放，3D 界面已释放。双击托盘图标即可恢复。", ToolTipIcon.Info); minimizeNotice = true; }
+            if (!minimizeNotice && tray != null) { tray.ShowBalloonTip(2500, "EarLoom 已收起", "音乐继续播放，3D 界面已释放。双击托盘图标即可恢复。", ToolTipIcon.Info); minimizeNotice = true; }
             Report();
         }
     }
@@ -320,7 +320,7 @@ internal sealed class DesktopLyrics : Form {
     readonly Label current=new Label(),next=new Label();
     public DesktopLyrics(){
         HandleCreated+=delegate {SoftCorners.Apply(this);};
-        Text="MineLink 桌面歌词";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
+        Text="EarLoom 桌面歌词";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
         BackColor=System.Drawing.Color.FromArgb(18,25,23);Opacity=.94;ClientSize=new Size(800,108);
         StartPosition=FormStartPosition.Manual;
         var area=Screen.PrimaryScreen.WorkingArea;Location=new Point(area.Left+(area.Width-Width)/2,area.Bottom-Height-50);
