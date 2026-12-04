@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 使用问题 / 功能建议
+    url: https://github.com/drekerb/EarLoom/discussions
+    about: 搜不到歌、想要新功能、聊聊使用体验，请到 Discussions，不要占用 Issue。
+  - name: 下载与安装说明
+    url: https://github.com/drekerb/EarLoom/releases/tag/v1.0.0
+    about: 装之前先看这里：系统要求、校验值、便携版用法、已知问题。
