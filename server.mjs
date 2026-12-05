@@ -503,7 +503,18 @@ async function handler(req, res) {
       if(pathname==='/api/online/status'&&req.method==='GET')return json(res,200,{sources:await online.sources(uid),customEngines:online.custom.engines(uid),folder:online.folder(uid),musicdlAvailable:online.musicdl.available(),...online.preferences(uid)});
       if(pathname==='/api/online/open-official'&&req.method==='POST'){if(!isLocal(req))throw fail(403,'只能在本机打开');const input=await body(req),target=new URL(input.url);if(target.protocol!=='https:'||target.username||target.password||!['open.spotify.com','music.youtube.com','music.douyin.com','music.migu.cn','music.apple.com'].includes(target.hostname))throw fail(400,'不支持的官方平台地址');if(!globalThis.minelinkOpenMusicUrl)throw fail(400,'请在桌面端打开官方平台');await globalThis.minelinkOpenMusicUrl(target.href);return json(res,200,{ok:true});}
       if(pathname==='/api/online/qishui/share'&&req.method==='POST'){if(!isLocal(req))throw fail(403,'只能在本机打开分享');const input=await body(req,8192);try{const track=await online.publicCatalogs.share(input.text);return json(res,200,{track:online.remember(uid,[track])[0]});}catch(error){throw fail(400,error.message);}}
-      if(pathname==='/api/online/search'&&req.method==='GET')return json(res,200,await online.search(uid,url.searchParams.get('source')||'wy',url.searchParams.get('q'),url.searchParams.get('page')));
+      if(pathname==='/api/online/search'&&req.method==='GET'){
+        const source=url.searchParams.get('source')||'wy';
+        const query=url.searchParams.get('q'),page=url.searchParams.get('page');
+        if(source==='qishui'&&globalThis.minelinkQishuiAccount){
+          const status=globalThis.minelinkQishuiAccount.qr.status();
+          if(status&&status.loggedIn){
+            const data=await globalThis.minelinkQishuiAccount.search(null,query,page);
+            return json(res,200,{tracks:online.remember(uid,data.tracks),page:data.page,more:data.more});
+          }
+        }
+        return json(res,200,await online.search(uid,source,query,page));
+      }
       if(pathname==='/api/online/favorites'&&req.method==='GET')return json(res,200,{tracks:online.favorites(uid)});
       if(pathname==='/api/online/folder'&&req.method==='POST'){if(!isLocal(req))throw fail(403,'只能在电脑上选择文件夹');const input=await body(req,1024);return json(res,200,await online.selectLocation(uid,['cache','lyrics'].includes(input.kind)?input.kind:'download'));}
       if(pathname==='/api/online/preferences'&&req.method==='POST'){if(!isLocal(req))throw fail(403,'只能从本机修改');online.setPreferences(uid,await body(req,1024));return json(res,200,online.preferences(uid));}
