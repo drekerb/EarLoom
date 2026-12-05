@@ -102,7 +102,7 @@ internal sealed class PlayerContext : ApplicationContext {
     }
 
     Icon TrayIcon() {
-        string iconPath=Path.Combine(root,"MineLink.ico");if(File.Exists(iconPath))return new Icon(iconPath,32,32);
+        string iconPath=Path.Combine(root,"Earloom.ico");if(File.Exists(iconPath))return new Icon(iconPath,32,32);
         using (var bitmap = new Bitmap(32, 32)) {
             using (var g = Graphics.FromImage(bitmap)) {
                 g.Clear(System.Drawing.Color.FromArgb(14, 29, 22));
@@ -221,7 +221,7 @@ internal sealed class PlayerContext : ApplicationContext {
             if (window != IntPtr.Zero) { Win.ShowWindow(window, 9); Win.SetForegroundWindow(window); return; }
             HideUI();
         }
-        string embedded = Path.Combine(root,"native","MineLink.UI.exe");
+        string embedded = Path.Combine(root,"native","EarLoom.UI.exe");
         bool useEmbedded = File.Exists(embedded);
         string browser = useEmbedded ? embedded : BrowserFile();
         string profile = Path.Combine(storage, useEmbedded ? "webview-profile" : "desktop-profile");

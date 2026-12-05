@@ -1,6 +1,6 @@
 const {execFile}=require('node:child_process');
 const path=require('node:path');
-const executable=path.join(__dirname,'..','native','MineLink.Window.exe');
+const executable=path.join(__dirname,'..','native','EarLoom.Window.exe');
 
 function presentWindow(window,operation,bounds=[]){
  const handle=window.getNativeWindowHandle();

@@ -6,7 +6,7 @@ AppId={{89C1F525-6A12-4326-A248-12007C21E960}
 AppName=Earloom
 AppVersion=1.0.0
 AppPublisher=Earloom
-DefaultDirName={localappdata}\Programs\MineLink
+DefaultDirName={localappdata}\Programs\EarLoom
 DefaultGroupName=Earloom
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -33,7 +33,7 @@ Name: "chinesesimp"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "创建桌面快捷方式"; Flags: checkedonce
 
 [Files]
-Source: "{#PackageSource}\*"; DestDir: "{app}"; Excludes: "node_modules\.pnpm\*,.minelink-portable.json,Remove-Portable.ps1,卸载并清理.cmd,文件校验.json,使用说明.txt"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#PackageSource}\*"; DestDir: "{app}"; Excludes: ".minelink-portable.json,Remove-Portable.ps1,卸载并清理.cmd,文件校验.json,使用说明.txt"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 Source: "{#SourcePath}\安装使用说明.txt"; DestDir: "{app}"; DestName: "使用说明.txt"; Flags: ignoreversion
 
@@ -46,6 +46,23 @@ Name: "{autodesktop}\Earloom"; Filename: "{app}\Earloom.exe"; WorkingDir: "{app}
 Filename: "{app}\Earloom.exe"; Description: "启动 Earloom"; Flags: nowait postinstall skipifsilent
 
 [Code]
+function IsDotNet48: Boolean;
+var Release: Cardinal;
+begin
+  Result := RegQueryDWordValue(HKLM, 'SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full', 'Release', Release) and (Release >= 528040);
+end;
+
+function InitializeSetup: Boolean;
+begin
+  Result := True;
+  if not IsDotNet48 then
+    if MsgBox('本机没有检测到 .NET Framework 4.8。' + #13#10 +
+      'EarLoom 的托盘、播放宿主等原生组件需要它。' + #13#10 +
+      'Windows 10 22H2 和 Windows 11 通常已经自带；如果装完打不开，请先安装微软官方 .NET Framework 4.8 再启动。' + #13#10#13#10 +
+      '仍要继续安装吗？', mbConfirmation, MB_YESNO) = IDNO then
+      Result := False;
+end;
+
 var DeleteLocalData: Boolean;
 function InitializeUninstall(): Boolean;
 begin

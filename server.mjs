@@ -12,6 +12,7 @@ import {AppleCatalog} from './lib/apple-catalog.mjs';
 import {PublicMusicCatalogs} from './lib/public-music-catalogs.mjs';
 import {AppleDownloads} from './lib/apple-downloads.mjs';
 import {writeFileSync} from 'node:fs';
+import {spawn} from 'node:child_process';
 import {parseLyrics,playbackLyricTimeline} from './lib/lyrics.mjs';
 import {PreferenceStore} from './lib/preferences.mjs';
 import {focusAsset,embeddedFocusUrl} from './lib/focus-assets.mjs';
@@ -961,13 +962,15 @@ const server = http.createServer(handler);
 server.requestTimeout = 30 * 60000;
 server.listen(port, '127.0.0.1', () => { console.log(`MineLink 1.0.0 | http://127.0.0.1:${port} | local only`);player.start(); });
 server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? '启动失败：端口已被使用，请勿重复启动。' : e.message); process.exitCode = 1; });
+globalThis.minelinkSpawned??=new Set();
 let stopping=false;
 function shutdown() {
   if(stopping)return;stopping=true;
   // Schedule the final exit before decoder/database cleanup can throw.
   setTimeout(()=>process.exit(0),1800).unref();
   const cleanups=[()=>localAudio.close(),()=>lyricRecognition.close(),()=>batches.close(),()=>downloadHistory.close(),()=>appleDownloads.close(),()=>online.close(),()=>online.custom.close(),()=>trackAnalysis.close(),()=>player.close(),()=>localMusic.stop(),()=>stopTagWorkers(),()=>lanServer?.close(),()=>lanServer?.closeAllConnections(),()=>server.close(),()=>server.closeAllConnections(),()=>db.close()];
-  for(const cleanup of cleanups){try{cleanup();}catch(error){console.error('MineLink shutdown:',error.message);}}
+  for(const cleanup of cleanups){try{cleanup();}catch(error){console.error('EarLoom shutdown:',error.message);}}
+  for(const child of globalThis.minelinkSpawned||[]){try{if(!child.pid)continue;const killer=spawn(path.join(process.env.SystemRoot||'C:/Windows','System32','taskkill.exe'),['/PID',String(child.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});killer.on('error',()=>{try{child.kill();}catch{}});}catch{}}
   globalThis.minelinkShutdown?.();
 }
 globalThis.minelinkRequestShutdown=shutdown;
