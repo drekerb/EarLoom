@@ -62,7 +62,7 @@ ipcMain.handle('minelink-release-focus',(event,kind)=>{
 });
 app.commandLine.appendSwitch('disable-renderer-backgrounding');app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 // Let Chromium manage its GPU budget; a forced 64 MB budget evicts visible tiles.
-if(minimalMode)app.disableHardwareAcceleration();
+if(minimalMode){app.disableHardwareAcceleration();app.commandLine.appendSwitch('single-process');app.commandLine.appendSwitch('in-process-gpu');}
 const appId='MineLink.Desktop.Player';
 let mediaTimelineRevision=0;
 const systemMedia=require('./system-media.cjs')({app,shell,root,appId,loadArtwork:()=>globalThis.minelinkTaskbarArtwork?.(),onAction:({action,position})=>{
