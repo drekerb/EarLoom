@@ -94,6 +94,18 @@ async function listSongs(profile, id, page) {
   };
 }
 
+async function search(profile, query, page) {
+  const c = cookie();
+  const limit = 18;
+  const offset = (Math.max(1, Number(page) || 1) - 1) * limit;
+  const result = await qishui.handleQishuiSearch(String(query || ''), limit, c, offset);
+  return {
+    tracks: (result.songs || []).map(toTrack).filter(Boolean),
+    more: !!result.hasMore,
+    page: Math.max(1, Number(page) || 1),
+  };
+}
+
 async function playback(profile, track, level) {
   const c = cookie();
   const result = await qishui.handleQishuiSongUrl({ id: track.rid, quality: level }, c);
@@ -123,6 +135,7 @@ async function playback(profile, track, level) {
 module.exports = {
   read,
   listSongs,
+  search,
   playback,
   qr: {
     create: () => qr().createQrCode(),
