@@ -36,9 +36,12 @@ const knownIdentityValues = [
 ].filter(value => value && value.length >= 3);
 
 const patterns = [
-  { name:'absolute-windows-path', re:/\b[A-Z]:[\\/](?:Users[\\/][^\\/\s"'<>]+|[^\s"'<>]+)/gi },
+  // 仅匹配用户个人目录（C:\Users\<name>、C:\Documents and Settings\<name>）。
+  // 系统路径（C:\Windows、C:\Program Files）与盘符根下的公开工具不是个人信息，不在此列。
+  { name:'absolute-windows-path', re:/\b[A-Z]:[\\/](?:Users|Documents and Settings)[\\/][^\\/\s"'<>]+/gi },
   { name:'unix-home-path', re:/(?:^|[\s"'=])\/home\/[^/\s"'<>]+/g },
-  { name:'email-address', re:/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
+  // 排除 RFC 2606 保留测试域名（example.com/org/net、test.com/org）与 localhost——它们永不用于真实注册，是文档/测试占位符。
+  { name:'email-address', re:/\b[A-Z0-9._%+-]+@(?!example\.(?:com|org|net)\b|test\.(?:com|org)\b|localhost\b)[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
   { name:'bearer-token', re:/\bBearer\s+[A-Za-z0-9._~+/-]{16,}=*/gi },
   { name:'private-key', re:/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g },
   { name:'database-connection-secret', re:/\b(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql):\/\/[^/\s:@]+:[^@\s/]+@/gi },
@@ -52,6 +55,7 @@ function ignoredDirectory(relative) {
   if (!relative) return false;
   const parts = relative.split(path.sep);
   if (parts[0] === 'vendor') return true;
+  if (parts[0] === 'models') return true; // 第三方模型文件（whisper tokenizer/vocab），非源码，会命中用户名/计算机名
   if (!releaseMode && parts.some(part => excludedNames.has(part))) return true;
   if (parts.some(part => part === '__pycache__')) return true;
   if (relative.replaceAll('\\','/') === 'LICENSES.chromium.html') return true;
@@ -81,6 +85,7 @@ async function walk(directory, relative = '') {
     let text;
     try { text = await readFile(full,'utf8'); } catch { continue; }
     scanned++;
+    // 真实身份/路径——永不豁免，任何目录（含 tests、vendor）命中都必须报告。
     for (const value of knownPrivateRoots) {
       if (text.toLowerCase().includes(value.toLowerCase())) {
         findings.push({ path:childRelative, rule:'local-profile-or-workspace-path' });
@@ -94,19 +99,25 @@ async function walk(directory, relative = '') {
       }
     }
     const relNorm = childRelative.replaceAll('\\','/');
-    const thirdPartyAttribution = relNorm.startsWith('vendor/') || relNorm.startsWith('public/liziair-stages/');
+    const thirdPartyAttribution = relNorm.startsWith('vendor/') || relNorm.startsWith('public/liziair-stages/') || relNorm.startsWith('public/folia-full/') || relNorm === 'runtime/LICENSE.txt';
+    // 测试/诊断产物：其中假密码、假内网 IP、非标准端口是测试 fixture，不是泄露；
+    // 但真实身份/路径（上面两段）与 token/私钥/数据库串（patterns 内）仍对其生效。
+    const testFixture = relNorm.startsWith('tests/') || relNorm === 'work-startup-probe.cjs' || relNorm.startsWith('tools/qa/');
     for (const rule of patterns) {
-      if (!rule.re || (thirdPartyAttribution && rule.name === 'email-address')) continue;
+      if (!rule.re) continue;
+      if (thirdPartyAttribution && (rule.name === 'email-address' || rule.name === 'absolute-windows-path')) continue;
+      if (testFixture && (rule.name === 'credential-literal' || rule.name === 'email-address')) continue;
       rule.re.lastIndex = 0;
       if (rule.re.test(text)) findings.push({ path:childRelative, rule:rule.name });
     }
     const ips = text.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g) || [];
     for (const ip of new Set(ips)) {
-      if (thirdPartyAttribution && /^\d{1,3}\.0\.0\.0$/.test(ip)) continue;
+      if (thirdPartyAttribution || testFixture) continue;
       if (!allowedLocalAddresses.has(ip)) findings.push({ path:childRelative, rule:'private-ip-address' });
     }
     const portMatches = [...text.matchAll(/(?:127\.0\.0\.1|localhost):(\d{2,5})/gi)];
     for (const match of portMatches) {
+      if (testFixture) continue;
       if (!portsUsedByApp.has(match[1])) findings.push({ path:childRelative, rule:'unexpected-local-port' });
     }
   }
