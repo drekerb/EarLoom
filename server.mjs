@@ -382,10 +382,35 @@ async function handler(req, res) {
       if(pathname==='/api/online/playlist-search'&&req.method==='GET')return json(res,200,await onlinePlaylists.search(url.searchParams.get('source')||'kg',url.searchParams.get('q'),url.searchParams.get('page')));
       if(pathname==='/api/online/playlists'&&req.method==='GET'){const source=url.searchParams.get('source')||'kg',daily=url.searchParams.get('daily')==='1';const data=await onlinePlaylists.list(source,featuredPage(source,url.searchParams.get('page'),daily),url.searchParams.get('refresh')==='1');return json(res,200,{...data,recommendations:undefined});}
       if(pathname==='/api/online/recommendations'&&req.method==='GET'){const source=url.searchParams.get('source')||'kg',daily=url.searchParams.get('daily')==='1'&&source!=='wy';const data=await onlinePlaylists.recommendations(source,featuredPage(source,url.searchParams.get('page'),daily),url.searchParams.get('refresh')==='1');return json(res,200,{...data,tracks:online.remember(uid,data.tracks)});}
-      if(pathname==='/api/online/qishui/account/open'&&req.method==='POST'){
-        if(!isLocal(req)||!globalThis.minelinkOpenQishuiAccount)throw fail(403,'请在 Earloom 电脑版打开汽水音乐');
-        try{return json(res,200,await globalThis.minelinkOpenQishuiAccount());}
-        catch{throw fail(502,'无法打开汽水音乐，请重试或从 Windows 开始菜单打开');}
+      if(pathname==='/api/online/qishui/login/qrcode'&&req.method==='POST'){
+        if(!isLocal(req)||!globalThis.minelinkQishuiAccount)throw fail(403,'请在本机使用汽水音乐登录');
+        try{
+          const result=await globalThis.minelinkQishuiAccount.qr.create();
+          const data=result&&result.data||{};
+          return json(res,200,{provider:'qishui',token:String(data.token||''),qrcode:String(data.qrcode||''),scanUrl:String(data.scan_url||''),qrcodeIndexUrl:String(data.qrcode_index_url||''),message:'请使用抖音 App 扫码并确认登录'});
+        }catch(error){throw fail(502,error.message||'汽水音乐二维码生成失败');}
+      }
+      if(pathname==='/api/online/qishui/login/check'&&req.method==='POST'){
+        if(!isLocal(req)||!globalThis.minelinkQishuiAccount)throw fail(403,'请在本机使用汽水音乐登录');
+        const input=await body(req,4096);
+        const token=String(input.token||'').trim();
+        if(!token)throw fail(400,'二维码登录 token 缺失');
+        const result=await globalThis.minelinkQishuiAccount.qr.check(token);
+        const data=result&&result.data||{};
+        const confirmed=data.confirmed===true;
+        const status=confirmed?globalThis.minelinkQishuiAccount.qr.status():null;
+        return json(res,200,{provider:'qishui',confirmed,loggedIn:Boolean(confirmed&&status&&status.loggedIn),errorCode:Number(data.error_code||0),status:String(data.status||'')});
+      }
+      if(pathname==='/api/online/qishui/account/read'&&req.method==='GET'){
+        if(!isLocal(req)||!globalThis.minelinkQishuiAccount)throw fail(403,'请在本机使用汽水音乐登录');
+        return json(res,200,await globalThis.minelinkQishuiAccount.read(null));
+      }
+      if(pathname==='/api/online/qishui/account/playlist'&&req.method==='GET'){
+        if(!isLocal(req)||!globalThis.minelinkQishuiAccount)throw fail(403,'请在本机使用汽水音乐登录');
+        const id=url.searchParams.get('id')||'',page=Math.max(1,Number.parseInt(url.searchParams.get('page'),10)||1);
+        const data=await globalThis.minelinkQishuiAccount.listSongs(null,id,page);
+        if(!data?.playlist)throw fail(403,'请先扫码登录汽水音乐');
+        return json(res,200,{playlist:data.playlist,more:data.more,total:data.total,tracks:online.remember(uid,data.tracks)});
       }
       const accountPlaylist=pathname.match(/^\/api\/online\/account-playlists\/wy\/(likes|\d{1,20})$/);
       if(accountPlaylist&&req.method==='GET'){

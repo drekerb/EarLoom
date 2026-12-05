@@ -17,3 +17,8 @@
 .queue-item .queue-remove:hover{background:var(--surface-2);color:var(--text)}
 .queue-item .queue-remove:active{transform:translateY(-50%) scale(.88)}
 .queue-item .queue-remove svg{width:14px;height:14px;pointer-events:none}
+.qishui-qr{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;text-align:center}
+.qishui-qr img{border-radius:12px;background:#fff;padding:8px;box-shadow:0 4px 20px rgba(0,0,0,.25)}
+.qishui-qr h3{margin:0;font-size:14px;font-weight:500}
+.qishui-qr p{margin:0;color:var(--muted);font-size:11px}
+.qishui-qr code{word-break:break-all;font-size:10px;color:var(--accent);max-width:240px}
