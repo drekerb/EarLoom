@@ -86,7 +86,7 @@ require('./single-instance.cjs').claimInstance(()=>show()).then(instance=>{
 }).catch(error=>{if(globalThis.minelinkFatal)globalThis.minelinkFatal(error);else{console.error('MineLink single instance:',error.message);app.exit(1);}});
 function quit(){if(quitting)return;quitting=true;if(globalThis.minelinkRequestShutdown)globalThis.minelinkRequestShutdown();else app.exit(0);}
 globalThis.minelinkOpenMusicUrl=url=>require('electron').shell.openExternal(url);
-globalThis.minelinkOpenQishuiAccount=require('./qishui-account.cjs');
+globalThis.minelinkQishuiAccount=require('./qishui-account.cjs');
 function secured(win){win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.session.setPermissionRequestHandler((contents,permission,callback)=>callback(false));win.webContents.on('will-navigate',(event,url)=>{if(new URL(url).origin!==origin)event.preventDefault();});}
 function show(){
  if(quitting)return;if(minimalMode){restartMode(false);return;}if(window&&!window.isDestroyed()){if(isClickThrough(window))disableWindowClickThrough();if(window.isMinimized())window.restore();wakeInterface();window.show();window.focus();return;}
