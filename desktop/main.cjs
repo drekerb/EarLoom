@@ -1,5 +1,5 @@
-const {app,BrowserWindow,ipcMain,dialog,Tray,Menu,utilityProcess,globalShortcut,nativeImage,nativeTheme,shell,clipboard}=require('electron');
-const fs=require('node:fs'),path=require('node:path');
+const {app,BrowserWindow,ipcMain,dialog,Tray,Menu,utilityProcess,globalShortcut,nativeImage,nativeTheme,shell,clipboard,Notification}=require('electron');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {registerFocusClickThrough,resetFocusClickThrough,isClickThrough,toggleClickThrough}=require('./focus-click-through.cjs');
 const {pathToFileURL}=require('node:url');
 const {createWindowControls}=require('./window-controls.cjs');
@@ -10,10 +10,15 @@ const root=path.resolve(__dirname,'..'),storage=process.env.MINELINK_DATA||path.
 const port=Number(process.env.PORT||4318),origin=`http://127.0.0.1:${port}`;
 globalThis.minelinkFontFamilies=require('./font-families.cjs')(root);
 const startup=require('./startup.cjs')(app,{name:process.env.MINELINK_DIAGNOSTICS?'MineLink.QA.Startup.'+port:'MineLink.Desktop.Player'});
+// 切换极简后台时窗口会被销毁，渲染进程在退出前发出的 IPC 可能晚到；这类竞态不应弹错误框。
+const ipcGone=/Object has been destroyed|Render frame was disposed|WebContents .* deleted|Cannot read properties of null \(reading 'url'\)/i;
+const wrapIpc=fn=>function(channel,handler){return fn.call(ipcMain,channel,function(event,...args){try{if(event?.sender?.isDestroyed?.())return undefined;const out=handler.apply(this,[event,...args]);if(out&&typeof out.then==='function')return out.catch(error=>{if(ipcGone.test(String(error?.message||error)))return undefined;throw error;});return out;}catch(error){if(ipcGone.test(String(error?.message||error)))return undefined;throw error;}});};
+ipcMain.on=wrapIpc(ipcMain.on);ipcMain.handle=wrapIpc(ipcMain.handle);
 let systemAudio=null,minimalMode=process.argv.includes('--minimal'),shortcutCapture=false,playerSettings,devices=[{deviceId:'default',label:'系统默认输出'}];
 let sleeping=false,sleepLoading=false,sleepBounds=null;
 let window,windowControls,audioWindow,lyricsWindow,tray,entered=process.argv.includes('--focus')||process.argv.includes('--resume-player')||minimalMode,quitting=false,deliver,audioState={paused:true,opened:false,position:0,duration:0,volume:.8},lyricLines=[],songTitle='',audioReady=false;
 const pending=[],workers=new Set();
+let backgroundNoticed=false;
 let lastAudioLoad=null,audioRecoveryState=null;
 let lifecycle=()=>{};
 let roamingActive=false,focusActive=false,stageActive=false,focusGeneration=0,focusReclaim=Promise.resolve();
@@ -114,22 +119,22 @@ function show(){
  });
  window.loadURL(origin+(entered?'/?resume=1':'')+(process.argv.includes('--focus')?'&focus=1':''));
 }
-ipcMain.on('minelink-ui-diagnostic',(event,data)=>{if(process.env.MINELINK_DIAGNOSTICS&&event.sender===window?.webContents)fs.appendFileSync(process.env.MINELINK_DIAGNOSTICS,JSON.stringify({time:Date.now(),...data})+'\n');});
+ipcMain.on('minelink-ui-diagnostic',(event,data)=>{if(process.env.MINELINK_DIAGNOSTICS&&window&&!window.isDestroyed()&&event.sender===window.webContents)fs.appendFileSync(process.env.MINELINK_DIAGNOSTICS,JSON.stringify({time:Date.now(),...data})+'\n');});
 function applyMinimizedPolicy(){const policy=playerSettings?.visual?.minimized||'auto';if(policy==='high'){activity('active');return;}if(policy==='normal'){activity('normal');return;}setTimeout(()=>{if(window?.isMinimized()&&(playerSettings?.visual?.minimized||'auto')===policy)sleepInterface();},policy==='lowest'?0:900);}
 function activity(mode){if(mode==='covered'){const policy=playerSettings?.visual?.inactive||'auto';mode=policy==='high'||policy==='full'?'active':policy==='normal'?'normal':policy==='lowest'?'lowest':'covered';}inactiveDepth.apply(window,{enabled:!sleeping&&!minimalMode&&!isClickThrough(window)&&playerSettings?.general.inactiveDepth===true,staticOnly:mode==='lowest'||playerSettings?.visual.quality==='low'});if(window&&!window.isDestroyed()&&!sleeping)window.webContents.send('minelink-message',{type:'activity',mode,focused:window.isFocused()&&!window.isMinimized()});}
 function sleepInterface(){if(!window||window.isDestroyed()||sleeping)return;inactiveDepth.clear();sleeping=true;sleepLoading=true;focusBeforeSleep=focusActive;roamingActive=false;focusActive=false;stageActive=false;focusGeneration++;updateTray();audioWindow?.webContents.send('audio-command',{type:'stage-visualizer',active:false});audioWindow?.webContents.send('analysis-mode',false);globalThis.minelinkSetAnalysisMode?.(false);sleepBounds=window.getNormalBounds();window.loadFile(path.join(__dirname,'sleep.html')).catch(()=>{}).finally(()=>{sleepLoading=false;if(window?.isVisible()&&!window.isMinimized())wakeInterface();});}
 function wakeInterface(){if(!sleeping||sleepLoading||!window||window.isDestroyed())return;sleeping=false;window.loadURL(origin+(entered?'/?resume=1':'/?introResume=1')).catch(()=>{});}
 function restartMode(minimal){if(quitting)return;globalThis.minelinkPrepareTransition?.();app.relaunch({args:[minimal?'--minimal':'--resume-player']});quit();}
 function enterMinimal(){if(!minimalMode)restartMode(true);}
-function releaseInterface(){if(!window||window.isDestroyed())return;entered=true;disableWindowClickThrough();window.hide();updateTray();sleepInterface();}
+function releaseInterface(){if(!window||window.isDestroyed())return;entered=true;disableWindowClickThrough();window.hide();updateTray();sleepInterface();if(!backgroundNoticed&&Notification.isSupported()){backgroundNoticed=true;new Notification({title:'EarLoom 仍在后台运行',body:'播放与快捷键继续工作。右键托盘图标可选择“完全退出”。',icon:path.join(root,'Earloom.ico')}).show();}}
 const closeFile=path.join(storage,'window-preferences.json');
 function closePreference(){try{return JSON.parse(fs.readFileSync(closeFile,'utf8')).closeAction||'ask';}catch{return 'ask';}}
 function saveClose(action){if(!['ask','background','quit'].includes(action))throw Error('无效的关闭方式');fs.mkdirSync(storage,{recursive:true});fs.writeFileSync(closeFile,JSON.stringify({closeAction:action}));}
 function applyClose(action){if(action==='quit')quit();else releaseInterface();}
 function requestClose(){const action=closePreference();if(action==='ask')window?.webContents.send('minelink-message',{type:'close-request'});else applyClose(action);}
-ipcMain.handle('minelink-preference',(event,input)=>{if(event.sender!==window?.webContents||!event.senderFrame||new URL(event.senderFrame.url).origin!==origin)return;if(input?.action==='startup-state')return startup.read();if(input?.action==='startup-set')return startup.set(input.value);if(input?.action==='set'){saveClose(input.value);return closePreference();}if(input?.action==='close'){if(!['background','quit'].includes(input.value))return;if(input.remember)saveClose(input.value);applyClose(input.value);return;}return closePreference();});
+ipcMain.handle('minelink-preference',(event,input)=>{if(!window||window.isDestroyed()||event.sender!==window.webContents||!event.senderFrame||new URL(event.senderFrame.url).origin!==origin)return;if(input?.action==='startup-state')return startup.read();if(input?.action==='startup-set')return startup.set(input.value);if(input?.action==='set'){saveClose(input.value);return closePreference();}if(input?.action==='close'){if(!['background','quit'].includes(input.value))return;if(input.remember)saveClose(input.value);applyClose(input.value);return;}return closePreference();});
 ipcMain.handle('minelink-copy-song',(event,text)=>{
- if(event.sender!==window?.webContents||event.senderFrame!==window.webContents.mainFrame||new URL(event.senderFrame.url).origin!==origin||typeof text!=='string'||!text||text.length>2048)throw Error('无法复制歌曲信息');
+ if(!window||window.isDestroyed()||event.sender!==window.webContents||event.senderFrame!==window.webContents.mainFrame||new URL(event.senderFrame.url).origin!==origin||typeof text!=='string'||!text||text.length>2048)throw Error('无法复制歌曲信息');
  clipboard.writeText(text);
 });
 function shortcutDispatch(action){if(minimalMode&&!['toggle','previous','next','volume-up','volume-down','seek-back','seek-forward'].includes(action))return;if(playerSettings?.hotkeys.notify)window?.webContents.send('minelink-message',{type:'shortcut-notice',action});if(action==='desktop-lyrics')toggleLyrics();else if(action==='lyrics-lock'){if(playerSettings){globalThis.minelinkChangeSettings?.({desktopLyrics:{locked:!playerSettings.desktopLyrics.locked}});}}else if(['favorite','download'].includes(action)){show();const send=()=>window?.webContents.send('minelink-message',{type:'shortcut',action});if(window?.webContents.isLoading())window.webContents.once('did-finish-load',()=>setTimeout(send,250));else send();}else deliver?.({type:'action',action});}
@@ -138,7 +143,7 @@ function applyLyricSettings(){if(!lyricsWindow||!playerSettings)return;const pre
 const taskbarAction=message=>{const action=require('./taskbar-control.cjs')(message,audioState.trackId);if(action&&!minimalMode)deliver?.(action);};
 const taskbarSettings=()=>{show();const send=()=>window?.webContents.send('minelink-message',{type:'open-taskbar-preferences'});if(window?.webContents.isLoading())window.webContents.once('did-finish-load',()=>setTimeout(send,250));else send();};
 const taskbarPopup=require('./taskbar-popup.cjs')({onAction:taskbarAction,onSettings:taskbarSettings,onClose:()=>taskbarHost.panelClosed()});
-const taskbarHost=require('./taskbar-host.cjs')({root,popup:taskbarPopup,onPosition:position=>{Promise.resolve(globalThis.minelinkChangeSettings?.({taskbarLyrics:position})).then(()=>window?.webContents.send('minelink-message',{type:'taskbar-position-changed',position})).catch(()=>{});},onAction:taskbarAction,onSettings:taskbarSettings});
+const taskbarHost=minimalMode?{status:()=>({pid:0}),update(){},apply:()=>Promise.resolve(),close(){},refreshArtwork(){},panelClosed(){},spectrum(){},theme(){}}:require('./taskbar-host.cjs')({root,popup:taskbarPopup,onPosition:position=>{Promise.resolve(globalThis.minelinkChangeSettings?.({taskbarLyrics:position})).then(()=>window?.webContents.send('minelink-message',{type:'taskbar-position-changed',position})).catch(()=>{});},onAction:taskbarAction,onSettings:taskbarSettings});
 globalThis.minelinkTaskbarStatus=()=>taskbarHost.status();
 globalThis.minelinkRefreshTaskbarArtwork=()=>taskbarHost.refreshArtwork();
 
@@ -269,7 +274,8 @@ function stats(){
  const taskbarBytes=Number(taskbar.workingSet)||0,mediaBytes=Number(media.workingSet)||0;
  const systemMB=hostBytes+taskbarBytes+mediaBytes;
  const main=metrics.find(m=>m.pid===process.pid),audio=metrics.find(m=>m.pid===audioPid),total=metrics.reduce((n,m)=>n+bytes(m),0);
- return{native:true,nativeReady:audioReady,shortcuts:globalThis.minelinkShortcuts||[],serviceMB:mb(main?bytes(main):process.memoryUsage().rss),audioMB:mb(audio?bytes(audio):hostBytes),interfaceMB:mb(total-(main?bytes(main):0)-(audio?bytes(audio):0)+taskbarBytes+mediaBytes),totalMB:mb(total+systemMB),taskbarLyrics:taskbar,totalProcesses:metrics.length+(systemAudio?1:0)+(taskbar.pid?1:0)+(media.pid?1:0),uiProcesses:metrics.filter(m=>m.pid!==process.pid&&m.pid!==audioPid).length,servicePid:process.pid,hostPid:systemAudio?.pid||audioPid||0,uiPid:window?.webContents.getOSProcessId()||0,uiVisible:Boolean(window&&window.isVisible()&&!window.isMinimized()),uiMinimized:Boolean(window?.isMinimized()),uiFullscreen:Boolean(window?._mineFullscreen||window?.isFullScreen()),uiSleeping:sleeping,minimalMode,sampledAt:Date.now(),note:'Earloom 主进程、音频、界面和辅助进程的工作集合计；共享页可能重复计算，不包含 Windows 共享音频服务'};
+ const ramMB=os.totalmem()/1048576,ramPercent=Math.max(0.1,Math.round((total+systemMB)/ramMB*1000)/10);
+ return{native:true,nativeReady:audioReady,shortcuts:globalThis.minelinkShortcuts||[],serviceMB:mb(main?bytes(main):process.memoryUsage().rss),audioMB:mb(audio?bytes(audio):hostBytes),interfaceMB:mb(total-(main?bytes(main):0)-(audio?bytes(audio):0)+taskbarBytes+mediaBytes),totalMB:mb(total+systemMB),ramTotalMB:mb(ramMB),ramPercent,taskbarLyrics:taskbar,totalProcesses:metrics.length+(systemAudio?1:0)+(taskbar.pid?1:0)+(media.pid?1:0),uiProcesses:metrics.filter(m=>m.pid!==process.pid&&m.pid!==audioPid).length,servicePid:process.pid,hostPid:systemAudio?.pid||audioPid||0,uiPid:window?.webContents.getOSProcessId()||0,uiVisible:Boolean(window&&window.isVisible()&&!window.isMinimized()),uiMinimized:Boolean(window?.isMinimized()),uiFullscreen:Boolean(window?._mineFullscreen||window?.isFullScreen()),uiSleeping:sleeping,minimalMode,sampledAt:Date.now(),note:'Earloom 主进程、音频、界面和辅助进程的工作集合计；共享页可能重复计算，不包含 Windows 共享音频服务'};
 }
 function send(command){
  if(systemAudio&&['load','play','pause','stop','seek','volume','stats'].includes(command.type)){systemAudio.stdin.write(JSON.stringify(command)+'\n');return true;}
@@ -293,7 +299,8 @@ let clearingCache;
 globalThis.minelinkClearCache=()=>{if(!clearingCache)clearingCache=require('./cache.cjs').clearApplicationCache(windowSession()).finally(()=>{clearingCache=null;});return clearingCache;};
 // Playback is saved and the database is closed by server.shutdown before this final exit.
 // Bypass Electron's occasionally stuck window teardown; Chromium's process job closes its children.
-globalThis.minelinkShutdown=()=>{quitting=true;lifecycle('shutdown',{reason:'requested'});taskbarHost.close();globalThis.minelinkAnalyseTrack?.close();systemMedia.close();systemAudio?.kill();for(const worker of workers)worker.kill();tray?.destroy();process.reallyExit(0);};
+function killTree(child){if(!child?.pid)return;try{const killer=require('node:child_process').spawn(path.join(process.env.SystemRoot||'C:/Windows','System32','taskkill.exe'),['/PID',String(child.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});killer.once('error',()=>{try{child.kill();}catch{}});killer.once('exit',code=>{if(code!==0){try{child.kill();}catch{}}});}catch{try{child.kill();}catch{}}}
+globalThis.minelinkShutdown=()=>{quitting=true;lifecycle('shutdown',{reason:'requested'});taskbarHost.close();globalThis.minelinkAnalyseTrack?.close();systemMedia.close();killTree(systemAudio);for(const worker of workers)killTree(worker);tray?.destroy();try{app.exit(0);}catch{process.exit(0);}};
 globalThis.minelinkTagWorker=(file,mode)=>new Promise((resolve,reject)=>{
  const child=utilityProcess.fork(path.join(root,'lib','metadata-worker.mjs'),[file,mode],{stdio:'pipe',serviceName:'音乐信息读取'});workers.add(child);let output='',settled=false;
  const finish=(error,value)=>{if(settled)return;settled=true;workers.delete(child);clearTimeout(timeout);child.kill();if(error)reject(error);else resolve(value);};
@@ -302,13 +309,13 @@ globalThis.minelinkTagWorker=(file,mode)=>new Promise((resolve,reject)=>{
  child.stderr?.resume();
  child.on('exit',code=>{if(!settled){try{if(code!==0)throw Error('音乐信息读取失败');finish(null,JSON.parse(output));}catch(error){finish(error);}}});
 });
-ipcMain.on('audio-spectrum',(event,data)=>{if(event.sender!==audioWindow?.webContents)return;const sample={type:'spectrum'};for(const name of ['energy','bass','mid','treble','onset','foliaPower','foliaBass','foliaLowMid','foliaMid','foliaVocal','foliaTreble'])sample[name]=Math.max(0,Math.min(1,Number(data[name])||0));taskbarHost.spectrum(sample);if(lyricsWindow&&!lyricsWindow.isDestroyed())lyricsWindow.webContents.send('lyrics-spectrum',[sample.foliaBass,sample.foliaLowMid,sample.foliaMid,sample.foliaVocal,sample.foliaTreble]);if(stageActive&&data.stageSpectrum?.length===25&&data.stageWave?.length===25){sample.stageSpectrum=data.stageSpectrum;sample.stageWave=data.stageWave;}if(window&&!window.isDestroyed())window.webContents.send('minelink-message',sample);});
-ipcMain.on('audio-report',(event,state)=>{if(event.sender!==audioWindow?.webContents)return;if(state.type==='devices'){devices=state.devices||devices;return;}if(state.type==='ended'){deliver?.(state);return;}if(state.type!=='state'||!Number.isFinite(state.position))return;audioState={...state};publish();});
-ipcMain.on('minelink-lyric-diagnostic',(event,data)=>{if(process.env.MINELINK_DIAGNOSTICS&&event.sender===lyricsWindow?.webContents)fs.appendFileSync(process.env.MINELINK_DIAGNOSTICS,JSON.stringify({time:Date.now(),desktopLyric:true,...data,bounds:lyricsWindow.getBounds(),workArea:require('electron').screen.getDisplayMatching(lyricsWindow.getBounds()).workArea,opacity:lyricsWindow.getOpacity()})+'\n');});
-ipcMain.on('lyrics-ready',event=>{if(event.sender===lyricsWindow?.webContents)revealLyrics(lyricsWindow);});
-ipcMain.on('lyrics-close',event=>{if(event.sender===lyricsWindow?.webContents)lyricsWindow.destroy();});
+ipcMain.on('audio-spectrum',(event,data)=>{if(!audioWindow||audioWindow.isDestroyed()||event.sender!==audioWindow.webContents)return;const sample={type:'spectrum'};for(const name of ['energy','bass','mid','treble','onset','foliaPower','foliaBass','foliaLowMid','foliaMid','foliaVocal','foliaTreble'])sample[name]=Math.max(0,Math.min(1,Number(data[name])||0));taskbarHost.spectrum(sample);if(lyricsWindow&&!lyricsWindow.isDestroyed())lyricsWindow.webContents.send('lyrics-spectrum',[sample.foliaBass,sample.foliaLowMid,sample.foliaMid,sample.foliaVocal,sample.foliaTreble]);if(stageActive&&data.stageSpectrum?.length===25&&data.stageWave?.length===25){sample.stageSpectrum=data.stageSpectrum;sample.stageWave=data.stageWave;}if(window&&!window.isDestroyed())window.webContents.send('minelink-message',sample);});
+ipcMain.on('audio-report',(event,state)=>{if(!audioWindow||audioWindow.isDestroyed()||event.sender!==audioWindow.webContents)return;if(state.type==='devices'){devices=state.devices||devices;return;}if(state.type==='ended'){deliver?.(state);return;}if(state.type!=='state'||!Number.isFinite(state.position))return;audioState={...state};publish();});
+ipcMain.on('minelink-lyric-diagnostic',(event,data)=>{if(process.env.MINELINK_DIAGNOSTICS&&lyricsWindow&&!lyricsWindow.isDestroyed()&&event.sender===lyricsWindow.webContents)fs.appendFileSync(process.env.MINELINK_DIAGNOSTICS,JSON.stringify({time:Date.now(),desktopLyric:true,...data,bounds:lyricsWindow.getBounds(),workArea:require('electron').screen.getDisplayMatching(lyricsWindow.getBounds()).workArea,opacity:lyricsWindow.getOpacity()})+'\n');});
+ipcMain.on('lyrics-ready',event=>{if(lyricsWindow&&!lyricsWindow.isDestroyed()&&event.sender===lyricsWindow.webContents)revealLyrics(lyricsWindow);});
+ipcMain.on('lyrics-close',event=>{if(lyricsWindow&&!lyricsWindow.isDestroyed()&&event.sender===lyricsWindow.webContents)lyricsWindow.destroy();});
 ipcMain.on('minelink-window',async(event,message)=>{
- if(!window||event.sender!==window.webContents||!event.senderFrame||new URL(event.senderFrame.url).origin!==origin)return;
+ if(!window||window.isDestroyed()||event.sender!==window.webContents||!event.senderFrame||new URL(event.senderFrame.url).origin!==origin)return;
  if(message?.type==='startup-failure'){
   lifecycle('startup-local-data-failure',{step:String(message.step||'unknown').slice(0,80),attempt:Number(message.attempt)||0,reason:String(message.reason||'').slice(0,240),dataRoot:storage,port});
   return;
@@ -381,7 +388,7 @@ async function start(){
  control.listen('\\\\.\\pipe\\MineLink.Control.'+port);
  app.on('will-quit',()=>control.close());
  if(minimalMode){
-  systemAudio=require('node:child_process').spawn(path.join(root,'native','MineLink.Host.exe'),[root,origin,storage,'--headless'],{windowsHide:true,stdio:['pipe','pipe','pipe']});
+  systemAudio=require('node:child_process').spawn(path.join(root,'native','EarLoom.Host.exe'),[root,origin,storage,'--headless'],{windowsHide:true,stdio:['pipe','pipe','pipe']});
   systemAudio.stdin.on('error',()=>{});systemAudio.stderr.on('data',()=>{});
   require('node:readline').createInterface({input:systemAudio.stdout}).on('line',line=>{try{const state=JSON.parse(line);if(state.type==='ready'){audioReady=true;deliver?.({type:'ready'});}else if(state.type==='state'){audioState={...state};publish();}else if(state.type==='ended')deliver?.(state);}catch{}});
   systemAudio.on('exit',()=>{if(!quitting){audioReady=false;audioState={...audioState,paused:true,error:'系统音频已停止，请恢复界面后重试'};publish();}});

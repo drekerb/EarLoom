@@ -19,7 +19,7 @@ module.exports=function({root,onSettings,onAction=()=>{},onPosition=()=>{},onSta
    const done=()=>{clearTimeout(timer);if(child===current)child=null;stopping=null;publish({status:'off',pid:0,workingSet:0,privateBytes:0});resolve();};
    current.once('close',done);
    timer=setTimeout(()=>{current.removeListener('close',done);stopping=null;publish({...info,status:'stop-failed'});reject(new Error('任务栏歌词进程尚未退出'));},5000);
-   try{current.stdin.end();current.kill();}catch{}
+   try{current.stdin.end();const pid=current.pid;if(pid){const killer=spawn(path.join(process.env.SystemRoot||'C:/Windows','System32','taskkill.exe'),['/PID',String(pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});killer.once('error',()=>{try{current.kill();}catch{}});killer.once('exit',code=>{if(code!==0){try{current.kill();}catch{}}});}else{current.kill();}}catch{}
   });
   return stopping;
  }
@@ -35,8 +35,8 @@ module.exports=function({root,onSettings,onAction=()=>{},onPosition=()=>{},onSta
   popup?.appearance?.({...value,...theme});
   if(!child){
    sentLines=null;
-   let executable=path.join(root,'native','MineLink.Taskbar.exe');
-   const pending=path.join(root,'native','taskbar-update','MineLink.Taskbar.exe');
+   let executable=path.join(root,'native','EarLoom.Taskbar.exe');
+   const pending=path.join(root,'native','taskbar-update','EarLoom.Taskbar.exe');
    if(existsSync(pending)){try{renameSync(pending,executable);}catch{executable=pending;}}
    const current=child=spawnProcess(executable,[],{windowsHide:true,stdio:['pipe','pipe','pipe']});
    publish({status:'starting',pid:current.pid,workingSet:0,privateBytes:0});

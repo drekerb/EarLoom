@@ -17,9 +17,9 @@ internal static class Launcher {
             StartService(root);
             for(int attempt=0;attempt<100;attempt++){
                 bool found=false;
-                foreach(var candidate in Process.GetProcessesByName("MineLink.UI"))using(candidate){
+                foreach(var candidate in Process.GetProcessesByName("EarLoom.UI"))using(candidate){
                     try{
-                        if(!String.Equals(candidate.MainModule.FileName,Path.Combine(root,@"native\MineLink.UI.exe"),StringComparison.OrdinalIgnoreCase)||candidate.MainWindowHandle==IntPtr.Zero)continue;
+                        if(!String.Equals(candidate.MainModule.FileName,Path.Combine(root,@"native\EarLoom.UI.exe"),StringComparison.OrdinalIgnoreCase)||candidate.MainWindowHandle==IntPtr.Zero)continue;
                         AllowSetForegroundWindow(candidate.Id);ShowWindow(candidate.MainWindowHandle,9);
                         SetForegroundWindow(candidate.MainWindowHandle);found=true;break;
                     }catch{}

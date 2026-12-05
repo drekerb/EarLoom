@@ -92,6 +92,9 @@ function fatal(error) {
     }
   }
 
+  // 窗口销毁竞态（切换极简后台/关闭界面）不是致命故障：只记日志，不弹框、不退出。
+  if (/Object has been destroyed|Render frame was disposed|WebContents .* deleted/i.test(String(error?.message || error))) return;
+
   try {
     electron.dialog.showErrorBox('EarLoom 无法继续运行', friendlyMessage(error));
   } catch {
@@ -123,11 +126,11 @@ try {
     'icudtl.dat',
     'resources.pak',
     'ffmpeg.dll',
-    'native/MineLink.UI.exe',
-    'native/MineLink.Host.exe',
-    'native/MineLink.Taskbar.exe',
-    'native/MineLink.Fonts.exe',
-    'native/MineLink.Window.exe',
+    'native/EarLoom.UI.exe',
+    'native/EarLoom.Host.exe',
+    'native/EarLoom.Taskbar.exe',
+    'native/EarLoom.Fonts.exe',
+    'native/EarLoom.Window.exe',
     'native/SystemMediaHost.exe'
   ]) {
     if (!fs.existsSync(path.join(root, relative))) {
