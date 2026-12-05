@@ -563,6 +563,10 @@ async function handler(req, res) {
           const volume=Number(input.volume??.8),repeat=Number(input.repeat??0);
           if (!Number.isFinite(volume) || volume<0 || volume>1 || ![0,1,2].includes(repeat)) throw fail(400,'播放参数无效');
           player.load(uid,id,input.queue,{volume,repeat,shuffle:Boolean(input.shuffle)});
+        } else if (input.action === 'remove') {
+          if(player.ownerId&&player.ownerId!==uid)throw fail(403,'不能控制其他账号的播放');
+          const id=String(input.trackId||'');
+          player.remove(uid,id);
         } else {
           if (player.ownerId && player.ownerId!==uid) throw fail(403,'不能控制其他账号的播放');
           if (['play','pause','stop','next','previous','seek','volume','mode'].includes(input.action)) {

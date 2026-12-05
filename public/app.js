@@ -701,6 +701,32 @@ async function next(direction = 1, auto = false) {
   if(id===null){updatePlay();return;}
   if (id === state.current?.id) { if(noRepeat)browserSeen.add(id);audio.currentTime = 0; await audio.play();syncRoundStatus(); } else await playId(id,queue,{showScene:false,fromQueue:true});
 }
+async function removeFromQueue(id){
+  if(audio.native){
+    const fresh=await audio.command({action:'remove',trackId:id});
+    audio.consume(fresh);
+    state.queue=fresh.queue||state.queue;
+    renderQueue();
+    toast('已从队列移除');
+    return;
+  }
+  if(!state.queue.length)state.queue=state.tracks.map(t=>t.id);
+  const wasCurrent=state.current?.id===id;
+  state.queue=state.queue.filter(x=>x!==id);
+  if(wasCurrent){
+    const queue=state.queue.filter(x=>state.tracks.some(t=>t.id===x)||remoteTracks.has(x));
+    if(queue.length){
+      const nid=nextQueueTrack(queue,browserSeen,id,{shuffle:state.shuffle,repeat:state.repeat,direction:1,auto:false,noRepeat});
+      if(nid===null){updatePlay();renderQueue();toast('已从队列移除');return;}
+      await playId(nid,queue,{showScene:false,fromQueue:true});
+      toast('已从队列移除');
+      return;
+    }
+    audio.pause();audio.removeAttribute('src');audio.load();state.current=null;state.lyrics=[];state.lyricText='';renderLyrics();updateNow();
+  }
+  renderQueue();
+  toast('已从队列移除');
+}
 async function favorite(id) {
   const t = state.tracks.find(t=>t.id === id)||remoteTracks.get(id); if (!t) return;
   if(t.online){const fresh=await post('/online/tracks/'+id+'/favorite');rememberOnline([fresh]);await discovery.mount($('#search').value.trim());if(state.current?.id===id){state.current=fresh;updateNow();animateFavorite($('#now-favorite'),fresh.favorite);}for(const button of document.querySelectorAll('[data-online-like="'+CSS.escape(id)+'"]')){button.classList.toggle('selected',fresh.favorite);button.setAttribute('aria-pressed',String(fresh.favorite));animateFavorite(button,fresh.favorite);}return;}
@@ -774,7 +800,7 @@ function renderQueue() {
   const tracks = ids.map(id=>localTracks.get(id)||remoteTracks.get(id)).filter(Boolean);
   $('#queue-count').textContent = tracks.length;
   const seen=roundSeen();
-  $('#queue-list').innerHTML = tracks.length ? tracks.map((t,i)=>`<button class="queue-item ${state.current?.id === t.id ? 'current' : ''}" data-play="${t.id}"><span>${String(i+1).padStart(2,'0')}</span><span class="queue-art art art-${color(t)}">${artContent(t,true)}</span><div><strong>${esc(t.title)}</strong><small>${esc(t.artist || '本地音乐')}${roundStatus(t.id,seen)}</small></div></button>`).join('') : '<p class="plain-note">还没有音乐，导入后就可以开始播放。</p>';
+  $('#queue-list').innerHTML = tracks.length ? tracks.map((t,i)=>`<button class="queue-item ${state.current?.id === t.id ? 'current' : ''}" data-play="${t.id}"><span>${String(i+1).padStart(2,'0')}</span><span class="queue-art art art-${color(t)}">${artContent(t,true)}</span><div><strong>${esc(t.title)}</strong><small>${esc(t.artist || '本地音乐')}${roundStatus(t.id,seen)}</small></div><span class="queue-remove" data-queue-remove="${t.id}" role="button" tabindex="0" aria-label="从队列移除 ${esc(t.title)}">${icon('close')}</span></button>`).join('') : '<p class="plain-note">还没有音乐，导入后就可以开始播放。</p>';
   const scroller=queueScroller();
   if(scroller.scrollTop!==queueScroll)scroller.scrollTop=queueScroll;
 }
@@ -1099,6 +1125,7 @@ document.addEventListener('click',e=>guarded(async()=>{
     const selection=localRow.querySelector('[data-local-track]');
     if(selection){selection.click();return;}
   }
+  const qremove = e.target.closest('[data-queue-remove]'); if (qremove) return removeFromQueue(qremove.dataset.queueRemove);
   const play = e.target.closest('[data-play]'); if (play) return playId(play.dataset.play);
   const fav = e.target.closest('[data-favorite]'); if (fav) return favorite(fav.dataset.favorite);
   const menu = e.target.closest('[data-menu]'); if (menu) return trackMenu(menu.dataset.menu);
