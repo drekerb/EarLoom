@@ -150,6 +150,7 @@ function decorativeCover(key,small=false,exclude){
 const playlistArtwork=new Map();
 let playlistArtworkOwner,lastPlaylistArtwork={};
 function albumCover(playlist){
+ if(playlist?.online&&playlist.image)return {cover:playlist.image,coverSource:'online'};
  if(playlistArtworkOwner!==state.user?.id){
   playlistArtwork.clear();
   playlistArtworkOwner=state.user?.id;
@@ -218,6 +219,7 @@ function visibleTracks() {
   if (state.view === 'favorites') tracks = tracks.filter(t => t.favorite);
   else if (!['home','library','devices','settings','downloads'].includes(state.view)) {
    const byId=new Map(tracks.map(track=>[track.id,track]));
+   for(const [id,t] of remoteTracks)byId.set(id,t);
    tracks=state.playlistIds.map(id=>byId.get(id)).filter(Boolean);
   }
   if (search) tracks = tracks.filter(t => `${t.title} ${t.artist} ${t.album} ${t.original}`.toLowerCase().includes(search));
@@ -401,7 +403,7 @@ function libraryView() {
   const tracks = visibleTracks();
   const subtitle = state.view === 'favorites' ? '每一次喜欢，都值得再听一遍。' : state.view === 'library' ? '属于你的收藏，保留每一份原声。' : '把同一种心情，放进同一张歌单。';
   let html = intro(state.view==='home'&&$('#search').value.trim()?'本地搜索结果':titleForView(),subtitle,'MADE OF YOUR FAVORITES');
-  const playlist=state.playlists.find(p=>p.id===state.view);if(playlist){const cover=albumCover(playlist);html+=`<header class="online-playlist-hero local-playlist-hero"><span class="playlist-cover art">${artContent(cover)}</span><div><span class="eyebrow">我的歌单</span><h2>${esc(playlist.name)}</h2><p>${tracks.length} 首本地音乐</p></div></header>`;}
+  const playlist=state.playlists.find(p=>p.id===state.view);if(playlist){const cover=albumCover(playlist);html+=`<header class="online-playlist-hero local-playlist-hero"><span class="playlist-cover art">${artContent(cover)}</span><div><span class="eyebrow">${playlist.online?'在线歌单':'我的歌单'}</span><h2>${esc(playlist.name)}</h2><p>${tracks.length} 首${playlist.online?'在线':'本地'}音乐</p></div></header>`;}
   html += `<div class="toolbar"><button class="primary" data-action="play-all">${icon('play')}播放全部</button><button class="secondary" data-action="import">${icon('folder')}导入文件夹</button><button class="secondary" data-action="import-files">选择音乐文件</button>${state.view==='library'?'<button class="secondary" data-action="shuffle-library">一键打乱</button>':''}${!['library','favorites'].includes(state.view) ? '<button class="icon-btn" data-action="delete-playlist" aria-label="删除歌单">'+icon('trash')+'</button>' : ''}${['library','favorites'].includes(state.view)||playlist?localBatchControls(tracks,playlist):''}<span class="count">${tracks.length} 首 · ${size(tracks.reduce((n,t)=>n+t.bytes,0))}</span></div>`;
   if (!tracks.length) return html + empty($('#search').value ? '没有找到匹配的歌曲' : state.view === 'favorites' ? '心动的歌，按一下爱心。' : '这里还没有音乐。', $('#search').value ? '试试其他歌名、歌手或专辑。' : '导入音乐后，可以收藏歌曲或将它们加入歌单。', state.view === 'library');
   const seen=roundSeen(), picked=selectedLocal(),sortable=playlist&&!picked&&!$('#search').value.trim();
@@ -531,7 +533,17 @@ async function navigate(view,{record=true,restore,source}={}) {
   if(localStorage.getItem('minelink-apple-active')==='1'){const result=await api('/apple/jobs');await refresh(false);if(!result.jobs.some(j=>j.state==='running'))localStorage.removeItem('minelink-apple-active');}
   searchAssist.close();closeListeningScene();
   displayCovers.begin();
-  if (!['home','library','favorites','devices','settings','downloads'].includes(view)) state.playlistIds = (await api('/playlists/'+view)).ids;
+  if (!['home','library','favorites','devices','settings','downloads'].includes(view)) {
+    if(view.startsWith('online:')){
+      const parts=view.split(':');
+      const source=parts[1],onlineId=parts.slice(2).join(':');
+      const data=await api('/online/playlists/'+source+'/'+onlineId+'?page=1');
+      rememberOnline(data.tracks);
+      state.playlistIds=data.tracks.map(t=>t.id);
+    } else {
+      state.playlistIds = (await api('/playlists/'+view)).ids;
+    }
+  }
   if(navigationToken!==navigationVersion)return;
   const changed=view!==state.view;
   state.view = view;discoveryBoundary=restore?(restore.discoveryBoundary||0):discovery.historyDepth(); $('#search').value = restore?.query||'';if(restore?.discovery)discovery.restore(restore.discovery);if(restore?.settingsTab)localStorage.setItem('minelink-settings-tab',restore.settingsTab);await render({waitDiscovery:Boolean(restore)});if(navigationToken!==navigationVersion)return;if(restore?.settingsTab)document.querySelector('[data-pref-tab="'+restore.settingsTab+'"]')?.click();document.querySelector('main').scrollTo({top:restore?.scroll||0,behavior:'instant'});window.scrollTo({top:restore?.windowScroll||0,behavior:'instant'});
