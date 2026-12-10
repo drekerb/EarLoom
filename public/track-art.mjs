@@ -1,5 +1,5 @@
 export function hasArtwork(track){return Boolean(track&&(track.cover||track.online));}
-export function artworkUrl(track,small=false){if(!track)return '';return track.online?`/api/online/tracks/${encodeURIComponent(track.id)}/image`:`/api/tracks/${encodeURIComponent(track.id)}/cover?v=${encodeURIComponent(track.cover||'')}${small?'&size=small':''}${track.coverSource==='album'?'&variant=album':''}${track.coverRevision?'&r='+encodeURIComponent(track.coverRevision):''}`;}
+export function artworkUrl(track,small=false){if(!track)return '';if(track.coverSource==='online'&&track.cover)return track.cover;return track.online?`/api/online/tracks/${encodeURIComponent(track.id)}/image`:`/api/tracks/${encodeURIComponent(track.id)}/cover?v=${encodeURIComponent(track.cover||'')}${small?'&size=small':''}${track.coverSource==='album'?'&variant=album':''}${track.coverRevision?'&r='+encodeURIComponent(track.coverRevision):''}`;}
 export function artworkKey(track){return hasArtwork(track)?track.id+':'+(track.online?track.image||'online':track.cover+(track.coverRevision?':'+track.coverRevision:'')):'';}
 
 const mounts=new WeakMap();

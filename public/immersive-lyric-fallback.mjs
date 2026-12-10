@@ -11,10 +11,10 @@ export function createImmersiveLyricFallback(host){
 
  let previousPhase,previousTrack,previousDetails;
  return {
-  update(state,index){
+  update(state,index,showTitle=true){
    const phase=lyricFallbackPhase(state.lyrics,index);
    const track=state.track;
-   panel.hidden=!track||(phase!=='intro'&&phase!=='no-lyrics');
+   panel.hidden=!showTitle||!track||(phase!=='intro'&&phase!=='no-lyrics');
    if(panel.hidden)return;
    const songDetails=phase==='intro'?state.lyricDetails():track.artist;
    if(phase!==previousPhase||track!==previousTrack||songDetails!==previousDetails){

@@ -243,11 +243,11 @@ html:not(:is([data-wallpaper-view],[data-focus-through=true]))
 }
 
 /* Blur stays on small, visible surfaces. Static gradients carry the rest of the material. */
-html:not(:is([data-wallpaper-view],[data-focus-through=true],[data-visual-quality=low],[data-visual-quality=lowest],[data-activity=covered],[data-activity=lowest],[data-window-focused=false]))
+html:not(:is([data-wallpaper-view],[data-focus-through=true],[data-visual-quality=low],[data-visual-quality=lowest],[data-activity=lowest]))
  body.desktop-shell:not(.focus-listening,.scene-mode) > .player-bar{
  backdrop-filter:blur(12px) saturate(140%);
 }
-html[data-custom-theme-background]:not(:is([data-wallpaper-view],[data-focus-through=true],[data-visual-quality=low],[data-visual-quality=lowest],[data-activity=covered],[data-activity=lowest],[data-window-focused=false]))
+html[data-custom-theme-background]:not(:is([data-wallpaper-view],[data-focus-through=true],[data-visual-quality=low],[data-visual-quality=lowest],[data-activity=lowest]))
  body.desktop-shell:not(.focus-listening,.scene-mode) :is(.topbar .search,.home-style-choices){
  backdrop-filter:blur(10px) saturate(140%);
 }
@@ -310,7 +310,7 @@ body:has(.theme-track[data-theme-sliding]) .minelink-tooltip{visibility:hidden}
 .platform-account-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
 .platform-account-row>div{flex:1;min-width:0}
 .platform-account-row small{display:block;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
-.platform-account-footer,.platform-playback-order{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:12px}
+.platform-account-footer{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:12px}
 
 :root[data-theme-scrub]{
  --bg:var(--scrub-bg);--accent:var(--scrub-accent);

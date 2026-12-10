@@ -48,6 +48,8 @@ function friendlyMessage(error) {
     'EarLoom 桌面版启动或运行失败。',
     explanation,
     '程序会在错误提示显示约 6 秒后退出；日志保存在程序 EXE 同级的 error_log.txt。',
+    '把该文件最后 20 行发到这里可以获得帮助：',
+    'https://github.com/drekerb/EarLoom/issues/new/choose',
     '',
     redact(message).slice(0, 1200)
   ].join('\n');

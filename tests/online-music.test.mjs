@@ -68,7 +68,7 @@ test('a playlist download stores distinct song covers and retries a late image b
  assert.deepEqual(urls,['one','two','two']);
 }));
 
-test('retired legacy resolution falls back to a reachable matching provider and verifies the download',()=>fixture(async({service,folder})=>{
+test('retired legacy resolution only falls back to musicdl after the user selects musicdl',()=>fixture(async({service,folder})=>{
  const original=service.fetcher;
  let retired=0,verified=0,resolved=0,customAttempts=0;
  service.fetcher=async(url,options)=>{
@@ -88,14 +88,17 @@ test('retired legacy resolution falls back to a reachable matching provider and 
  };
  await service.selectFolder('alice');
  const track=(await service.search('alice','wy','测试')).tracks[0];
- const results=await Promise.all([service.resolve('alice',track.id),service.resolve('alice',track.id)]);
+ await assert.rejects(service.resolve('alice',track.id),/所选音质/);
+ assert.equal(resolved,0);assert.equal(customAttempts,3);
+ const failed=await settle(service,service.download('alice',track.id).id);
+ assert.equal(failed.state,'error');assert.equal(resolved,0);
+ service.setPreferences('alice',{engine:'musicdl'});
+ const results=await Promise.all([service.resolve('alice',track.id),service.resolve('alice',track.id,true)]);
  assert.ok(results.every(result=>result.fallbackEngine==='musicdl'));
- assert.equal(customAttempts,3);
  assert.equal(resolved,1);
- await assert.rejects(service.resolve('alice',track.id,false,'lossless'),/所选音质/);
- const done=await settle(service,service.download('alice',track.id).id);
+ const done=await settle(service,service.download('alice',track.id,{engine:'musicdl'}).id);
  assert.equal(done.state,'done',done.error);
- assert.equal(done.engineName,'musicdl');assert.equal(verified,1);assert.equal(retired,1);assert.equal(resolved,1);
+ assert.equal(verified,1);assert.equal(retired,1);
  assert.equal(path.dirname(done.path),folder);
 }));
 test('one imported source serves multiple tracks per catalog despite a blocked resolver and another slow source',()=>fixture(async({service})=>{
@@ -183,27 +186,34 @@ test('unavailable online stream does not retry indefinitely',()=>fixture(async({
  await assert.rejects(()=>service.stream({method:'GET',headers:{}},res,'a','b'),/HTTP 403/);assert.equal(calls,2);assert.equal(service.controllers.size,0);
 }));
 
-test('lossless fallback passes the selected tier and rejects a lossy decoded file before saving',()=>fixture(async({service})=>{
+test('lossless requests verify the decoded codec before saving and never fall back to musicdl',()=>fixture(async({service})=>{
  const original=service.fetcher;
  service.fetcher=(url,options)=>url.includes('resolve-url')?Response.json({code:'APP_UPGRADE_REQUIRED'}):original(url,options);
- let levels=[],codec='aac';
+ let levels=[],codec='aac',musicdlCalls=0;
  service.musicdl={
   available:()=>true,supportsQuality:()=>true,
-  resolve:async(track,{level})=>{levels.push(level);return {url:'https://audio.example/song.mp3',format:'flac'};},
+  resolve:async(track,{level})=>{musicdlCalls++;levels.push(level);return {url:'https://audio.example/song.mp3',format:'flac'};},
   verify:async()=>({actualDuration:6,actualFormat:codec==='flac'?'flac':'m4a',actualCodec:codec}),
  };
+ const engine='custom-'+'a'.repeat(36);
+ const verify=async()=>({actualDuration:6,actualFormat:codec==='flac'?'flac':'m4a',actualCodec:codec});
+ service.custom={list:()=>[],row:()=>({meta:{}}),engines:()=>[{id:engine}],supports:()=>true,
+  choices:()=>({choices:[{level:'lossless'}]}),
+  resolve:async(uid,id,track,quality)=>{levels.push(quality);return {url:'https://audio.example/song.mp3',format:'flac'};},
+  fetchMedia:original,verify};
  await service.selectFolder('alice');
  const t=(await service.search('alice','wy','test')).tracks[0];
- const failed=await settle(service,service.download('alice',t.id,{level:'lossless'}).id);
+ const failed=await settle(service,service.download('alice',t.id,{engine,level:'lossless'}).id);
  assert.equal(failed.state,'error');
  assert.match(failed.error,/不符合所选无损档/);
  assert.equal(service.get('alice',t.id).downloadedId,null);
  codec='flac';
- const done=await settle(service,service.download('alice',t.id,{level:'lossless'}).id);
+ const done=await settle(service,service.download('alice',t.id,{engine,level:'lossless'}).id);
  assert.equal(done.state,'done',done.error);
  assert.equal(done.audioCodec,'flac');
  assert.equal(path.extname(done.path),'.flac');
- assert.deepEqual(levels,['lossless']);
+ assert.deepEqual(levels,['lossless','lossless']);
+ assert.equal(musicdlCalls,0,'原下载工具失败时不得自动改用 musicdl');
 }));
 test('retired resolver does not remove configured download qualities on any catalog',()=>fixture(async({service})=>{
  service.legacyFailure={legacyUnavailable:true};
@@ -278,12 +288,12 @@ test('later recognition fills a completed local download, exports owned lyrics a
 
 test('bulk clear only removes history and preserves audio, lyrics, cover, library and other accounts across restart',()=>fixture(async({service,db,folder})=>{
  db.exec('ALTER TABLE tracks ADD COLUMN lyrics TEXT');const history=historyFixture(service,db,folder);service.image=async()=>({bytes:Buffer.from('cover'),type:'image/png'});service.lyrics=async()=>'[00:01]words';service.setPreferences('alice',{saveCoverFile:true});const t=(await service.search('alice','wy','测试')).tracks[0],done=await settle(service,service.download('alice',t.id).id);assert.equal(done.files.length,3);const before=await Promise.all(done.files.map(f=>readFile(f)));await writeFile(done.path,'manual edit stays');const failed={id:'20000000-0000-0000-0000-000000000000',uid:'alice',state:'error',title:'failed',localIds:[],ownedFiles:[],created:2};service.jobs.set(failed.id,failed);history.save(failed);const other={...failed,id:'30000000-0000-0000-0000-000000000000',uid:'bob'};service.jobs.set(other.id,other);history.save(other);
- const result=await history.clear('alice');assert.equal(result.ok,true);assert.equal(result.removed,2);assert.equal(result.deletedFiles,0);assert.deepEqual(result.deletedTrackIds,[]);assert.equal(await readFile(done.path,'utf8'),'manual edit stays');for(let i=1;i<done.files.length;i++)assert.deepEqual(await readFile(done.files[i]),before[i]);assert.equal(db.prepare('SELECT count(*) n FROM tracks').get().n,1);assert.equal(service.get('alice',t.id).downloadedId,done.trackId);history.save(done);assert.deepEqual(history.list('alice'),[]);assert.equal(history.list('bob').length,1);assert.equal(db.prepare('SELECT count(*) n FROM download_history WHERE user_id=?').get('alice').n,0);
+ const result=await history.clear('alice');assert.equal(result.ok,true);assert.equal(result.removed,2);assert.equal(result.deletedFiles,0);assert.deepEqual(result.deletedTrackIds,[]);assert.equal(service.jobs.has(done.id),false);assert.equal(service.jobs.has(failed.id),false);assert.equal(service.jobs.has(other.id),true);assert.equal(await readFile(done.path,'utf8'),'manual edit stays');for(let i=1;i<done.files.length;i++)assert.deepEqual(await readFile(done.files[i]),before[i]);assert.equal(db.prepare('SELECT count(*) n FROM tracks').get().n,1);assert.equal(service.get('alice',t.id).downloadedId,done.trackId);history.save(done);assert.deepEqual(history.list('alice'),[]);assert.equal(history.list('bob').length,1);assert.equal(db.prepare('SELECT count(*) n FROM download_history WHERE user_id=?').get('alice').n,0);
  service.jobs.clear();const restored=new DownloadHistory({online:service,db,dataRoot:folder,importExisting:true});assert.deepEqual(restored.list('alice'),[]);assert.equal(restored.list('bob').length,1);assert.equal(await readFile(done.path,'utf8'),'manual edit stays');
 }));
 test('clearing an active download does not cancel it and late progress or startup adoption cannot resurrect its record',()=>fixture(async({service,db,folder})=>{
  const history=historyFixture(service,db,folder);const original=service.fetcher;let streaming=false,finish,aborted=false;service.fetcher=async(url,options)=>url.includes('audio.example')?new Response(new ReadableStream({start(c){streaming=true;c.enqueue(Buffer.from('ID3 live audio'));finish=()=>c.close();options.signal.addEventListener('abort',()=>{aborted=true;c.error(Error('aborted'));},{once:true});}}),{headers:{'content-type':'audio/mpeg'}}):original(url,options);
- const t=(await service.search('alice','wy','测试')).tracks[0],job=service.download('alice',t.id);for(let n=0;n<100&&(!streaming||!service.jobs.get(job.id).tempFiles);n++)await new Promise(r=>setTimeout(r,5));const active=service.jobs.get(job.id);await history.clear('alice');assert.equal(aborted,false);assert.equal(active.state,'running');assert.deepEqual(history.list('alice'),[]);history.save(active);assert.deepEqual(history.list('alice'),[]);finish();const done=await settle(service,job.id);assert.equal(done.state,'done');assert.equal(aborted,false);assert.equal((await readFile(done.path)).toString(),'ID3 live audio');assert.deepEqual(history.list('alice'),[]);service.jobs.clear();const restored=new DownloadHistory({online:service,db,dataRoot:folder,importExisting:true});assert.deepEqual(restored.list('alice'),[]);assert.equal(db.prepare('SELECT count(*) n FROM tracks').get().n,1);
+ const t=(await service.search('alice','wy','测试')).tracks[0],job=service.download('alice',t.id);for(let n=0;n<100&&(!streaming||!service.jobs.get(job.id).tempFiles);n++)await new Promise(r=>setTimeout(r,5));const active=service.jobs.get(job.id);await history.clear('alice');assert.equal(aborted,false);assert.equal(active.state,'running');assert.equal(service.jobs.has(job.id),true);assert.deepEqual(history.list('alice'),[]);history.save(active);assert.deepEqual(history.list('alice'),[]);finish();const done=await settle(service,job.id);assert.equal(done.state,'done');assert.equal(aborted,false);assert.equal((await readFile(done.path)).toString(),'ID3 live audio');assert.deepEqual(history.list('alice'),[]);service.jobs.clear();const restored=new DownloadHistory({online:service,db,dataRoot:folder,importExisting:true});assert.deepEqual(restored.list('alice'),[]);assert.equal(db.prepare('SELECT count(*) n FROM tracks').get().n,1);
 }));
 test('individual delete still removes the actual owned files and local track',()=>fixture(async({service,db,folder})=>{
  const history=historyFixture(service,db,folder),t=(await service.search('alice','wy','测试')).tracks[0],done=await settle(service,service.download('alice',t.id).id);assert.equal((await history.remove('alice',done.id)).ok,true);await assert.rejects(readFile(done.path),{code:'ENOENT'});assert.equal(db.prepare('SELECT count(*) n FROM tracks').get().n,0);
@@ -355,4 +365,51 @@ test('playback honors the saved account or source order without changing downloa
   assert.equal((await service.resolve('listener',track.id,true,'standard',{allowAccount:false})).url,'https://audio.example/song.mp3');
   assert.deepEqual(calls,[]);
  }finally{globalThis.minelinkMusicAccountDiscovery=old;}
+}));
+
+test('a batch-marked stale source is selectable again while a DNS-failed source stays blocked',()=>fixture(async({service})=>{
+ const stale='custom-'+'a'.repeat(36),dead='custom-'+'b'.repeat(36);
+ service.custom={engines:()=>[
+  {id:stale,name:'K×H测试',status:'ready',available:true,platforms:['wy'],kind:'LX'},
+  {id:dead,name:'星海音乐源',status:'ready',available:true,platforms:['wy'],kind:'LX'},
+ ]};
+ service.healthStore=()=>({get:async id=>id===dead?{status:'disabled',reason:'域名无法解析（DNS 失效）：yy.zddyr.top',failures:99}:{status:'disabled',reason:'未通过实测（脚本接口失效或只返回试听片段），已停用',failures:99}});
+ const rows=await service.enginesWithHealth('alice');
+ const staleRow=rows.find(row=>row.id===stale),deadRow=rows.find(row=>row.id===dead);
+ assert.equal(staleRow.available,true);assert.equal(staleRow.healthStatus,'unknown');assert.equal(staleRow.staleHealth,true);
+ assert.equal(deadRow.available,false);assert.equal(deadRow.healthStatus,'disabled');
+}));
+
+test('discovery sources only list self-searching sources, never imported LX scripts',()=>fixture(async({service})=>{
+ const lx='custom-'+'1'.repeat(36),plugin='custom-'+'2'.repeat(36);
+ service.custom={
+  list:()=>[
+   {id:lx,name:'墨澜聚合音源',kind:'LX',platforms:['wy','kw'],status:'ready',usable:true},
+   {id:plugin,name:'bilibili',kind:'MusicFree',platforms:['bilibili'],status:'ready',usable:true},
+  ],
+  engines:()=>[],
+ };
+ service.musicdl={available:()=>true};
+ const list=await service.sources('alice');
+ const custom=list.filter(s=>s.id.startsWith('custom-'));
+ assert.deepEqual(custom.map(s=>s.name),[]);
+ assert.equal(list.some(s=>s.id==='qingting'),false);
+ assert.equal(list.some(s=>s.id==='lx'),true);
+ assert.equal(list[list.length-1].id,'musicdl');
+ assert.equal(list[0].id,'kg');
+}));
+test('an imported LX source searches through the platforms it supports',()=>fixture(async({service})=>{
+ const lx='custom-'+'5'.repeat(36);
+ const original=service.fetcher;
+ service.fetcher=(url,options)=>url.includes('search.kuwo.cn')?Response.json({abslist:[{MUSICRID:'MUSIC_456',NAME:'测试歌曲',ARTIST:'歌手',ALBUM:'专辑',DURATION:'100'}]}):original(url,options);
+ service.custom={
+  list:()=>[{id:lx,name:'墨澜聚合音源',kind:'LX',platforms:['wy','kw'],status:'ready',usable:true}],
+  row:(uid,id)=>({id,name:'墨澜聚合音源',meta:{kind:'LX',name:'墨澜聚合音源',platforms:['wy','kw']}}),
+  engines:()=>[],
+ };
+ const result=await service.search('alice',lx,'晴天');
+ assert.equal(result.tracks.length,2);
+ assert.deepEqual([...new Set(result.tracks.map(t=>t.source))].sort(),['kw','wy']);
+ assert.deepEqual(result.searchSources,['wy','kw']);
+ assert.match(result.notice,/通过它支持的平台搜索/);
 }));

@@ -4,7 +4,7 @@ import {createFocusChromeHost,loadFocusChrome} from './focus-chrome-host.mjs';
 import {installImmersiveIdle} from './immersive-idle.mjs';
 import {installFocusAppearance} from './focus-appearance.mjs';
 import {sampleMotion} from './motion-profile.mjs';
-import {lyricProgress,holdFinishedLyric} from './lyric-progress.mjs';
+import {lyricProgress,holdFinishedLyric,playbackEnded} from './lyric-progress.mjs';
 import {createFocusField} from './folia-loader.mjs';
 import {readFocusOptions,cleanFocusOptions} from './focus-options.mjs';
 import {hasArtwork,artworkUrl,artworkKey} from './track-art.mjs';
@@ -256,7 +256,7 @@ export function installFocusStage({getState,onOffset=()=>{},onExit=()=>{},getQue
   void queryTheme('POST',{model:model.value,title:track?.title,artist:track?.artist,mood:themeEditor.querySelector('[data-focus-ai-mood]').value});
  };
  const appearanceUI=installFocusAppearance(appearance,{getOptions:()=>options,onChange:value=>{options=value;applyOptions(true);},onPosition:()=>{showPanel(null);idleControl?.reveal();chrome?.position();}});
- function applyOptions(save=false){const quiet=document.documentElement.dataset.visualQuality==='lowest';options=cleanFocusOptions(options);motion=options.motion;light=options.glow;const transparent=active&&options.transparentBackground;document.documentElement.dataset.focusTransparent=String(transparent);visualOptions={...options,motion:motion&&!quiet,light:light&&!quiet,desktopThrough:desktopThrough||transparent};updatePalette();syncChromeOffset();stage.dataset.lyricStyle=visualOptions.lyrics;stage.classList.toggle('focus-no-light',!light);appearanceUI.sync();updatePanel();if(save){localStorage.setItem('minelink-focus-options-v2',JSON.stringify(options));localStorage.setItem('minelink-focus-motion-v2',motion?'on':'off');}idleControl?.reveal();}
+ function applyOptions(save=false){const quiet=document.documentElement.dataset.visualQuality==='lowest';options=cleanFocusOptions(options);motion=options.motion;light=options.glow;const transparent=active&&options.transparentBackground;document.documentElement.dataset.focusTransparent=String(transparent);visualOptions={...options,motion:motion&&!quiet,light:light&&!quiet,desktopThrough:desktopThrough||transparent,showTitleCard:window.minelinkPreferences?.general?.focusTitleCard!==false};updatePalette();syncChromeOffset();stage.dataset.lyricStyle=visualOptions.lyrics;stage.classList.toggle('focus-no-light',!light);appearanceUI.sync();updatePanel();if(save){localStorage.setItem('minelink-focus-options-v2',JSON.stringify(options));localStorage.setItem('minelink-focus-motion-v2',motion?'on':'off');}idleControl?.reveal();}
  applyOptions();
  window.minelinkBridge?.addEventListener('message',event=>{if(event.data?.type==='focus-through'){document.documentElement.dataset.focusThrough=String(event.data.enabled);setDesktopThrough(Boolean(event.data.enabled));}});
  window.addEventListener('message',event=>{if(!active||event.origin!==location.origin||event.source!==stage.querySelector('.folia-focus-frame')?.contentWindow)return;const data=event.data||{};if(data.type==='minelink-focus-seek'&&Number.isFinite(data.time)){seek(data.time-(getState().lyricOffset||0));}else if(data.type==='minelink-focus-key'){document.dispatchEvent(new KeyboardEvent('keydown',{...data.key,bubbles:true,cancelable:true}));}else if(data.type==='minelink-focus-tuning'&&data.mode==='monet'){options.tuning.monet={...options.tuning.monet,...data.patch};applyOptions(true);}});
@@ -371,22 +371,30 @@ export function installFocusStage({getState,onOffset=()=>{},onExit=()=>{},getQue
   const interval=activity==='lowest'&&!desktopThrough?200:visualQuality==='lowest'?110:visualQuality==='low'?54:desktopThrough?33:activity==='normal'?33:activity==='covered'?50:visualQuality==='high'?15:24;
   if(lastTick&&now-lastTick<interval){frame=requestAnimationFrame(draw);return;}
   const dt=lastTick?Math.min(100,now-lastTick):16;lastTick=now;const state=getState(),fresh=now-lastSpectrum<350;
+  // Folia ends a queue with an outro: the last line is finished, the transport is silent, but the
+  // stage is not frozen mid-frame. Treat a natural end as "still on stage" until another track starts.
+  const ended=playbackEnded(state);
+  const transportPaused=state.paused&&!ended;
   const profile=state.motionProfile?sampleMotion(state.motionProfile,state.time):null;if(profile){energy=profile.energy;bass=profile.bass;onset=profile.onset;}
-  const blend=1-Math.exp(-dt/150),playing=(Boolean(profile)||fresh)&&!state.paused;
+  const blend=1-Math.exp(-dt/150),playing=(Boolean(profile)||fresh)&&!transportPaused;
   smoothBass+=((playing?bass:0)-smoothBass)*blend;smoothEnergy+=((playing?energy:0)-smoothEnergy)*blend;smoothHit=profile?(playing?onset:0):Math.max(playing?onset:0,smoothHit*Math.exp(-dt/220));
   px+=(tx-px)*(1-Math.exp(-dt/160));py+=(ty-py)*(1-Math.exp(-dt/160));
   const economy=['low','lowest'].includes(visualQuality);
   const animate=motion&&!economy&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(!state.paused&&animate)animationTime+=dt*.001*.4;
+  if(!transportPaused&&animate)animationTime+=dt*.001*.4;
+  // Only the big centred title card is removable; the opening credit lines keep their prelude timing.
+  const lyrics=visualOptions.showTitleCard===false?state.lyrics.filter(line=>!line.titleCard):state.lyrics;
   const lyricTime=state.time+(state.lyricOffset||0);
-  const lyricIndex=state.lyrics.findLastIndex(line=>line.time<=lyricTime);
-  const lyricHold=holdFinishedLyric(state.lyrics,lyricIndex,lyricTime,state.duration);
-  renderer?.draw({state,lyricHold,options:visualOptions,folia:state.paused||economy?{}:foliaSignal,time:animationTime,bass:animate?smoothBass:0,energy:animate?smoothEnergy:0,mid:playing&&animate?mid:0,treble:playing&&animate?treble:0,hit:animate?smoothHit:0,x:animate?px:0,y:animate?py:0});
+  const lyricIndex=lyrics.findLastIndex(line=>line.time<=lyricTime);
+  const lyricHold=holdFinishedLyric(lyrics,lyricIndex,lyricTime,state.duration);
+  const drawState=ended||lyrics!==state.lyrics?{...state,lyrics,paused:ended?false:state.paused}:state;
+  renderer?.draw({state:drawState,lyricHold,options:visualOptions,folia:transportPaused||economy?{}:foliaSignal,time:animationTime,bass:animate&&!ended?smoothBass:0,energy:animate&&!ended?smoothEnergy:0,mid:playing&&animate?mid:0,treble:playing&&animate?treble:0,hit:animate?smoothHit:0,x:animate?px:0,y:animate?py:0});
   if(lyricHold)lyricFallback.hide();
-  else lyricFallback.update(state,lyricIndex);
+  else lyricFallback.update(drawState,lyricIndex,visualOptions.showTitleCard!==false);
   if(!desktopThrough){
    stage.style.setProperty('--audio-energy',smoothEnergy.toFixed(3));stage.style.setProperty('--audio-bass',smoothBass.toFixed(3));stage.style.setProperty('--audio-hit',smoothHit.toFixed(3));stage.style.setProperty('--scene-x',(px*1.8).toFixed(3)+'deg');stage.style.setProperty('--scene-y',(-py*1.3).toFixed(3)+'deg');
   }
+  stage.classList.toggle('focus-ending',ended);
   update();if(active)frame=requestAnimationFrame(draw);
  }
  window.addEventListener('minelink-preferences',()=>{if(active)applyOptions();});

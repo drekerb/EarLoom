@@ -16,7 +16,7 @@ const textExtensions = new Set([
   '.py','.toml','.ts','.tsx','.txt','.xml','.yaml','.yml'
 ]);
 const excludedNames = new Set([
-  '.git','node_modules','.cache','.pnpm-store','data','work','dist','build','诊断数据'
+  '.git','node_modules','.cache','.pnpm-store','data','work','dist','build','诊断数据','qa'
 ]);
 const allowedLocalAddresses = new Set(['127.0.0.1','0.0.0.0','130.0.0.0']);
 const portsUsedByApp = new Set(['4318','4319','11434']);
@@ -39,6 +39,7 @@ const patterns = [
   // 仅匹配用户个人目录（C:\Users\<name>、C:\Documents and Settings\<name>）。
   // 系统路径（C:\Windows、C:\Program Files）与盘符根下的公开工具不是个人信息，不在此列。
   { name:'absolute-windows-path', re:/\b[A-Z]:[\\/](?:Users|Documents and Settings)[\\/][^\\/\s"'<>]+/gi },
+  { name:'personal-folder-path', re:/\b[A-Z]:[\\/](?:音乐|下载|汽水音乐|WorkBuddy|codex)(?:[\\/]|$)/gi },
   { name:'unix-home-path', re:/(?:^|[\s"'=])\/home\/[^/\s"'<>]+/g },
   // 排除 RFC 2606 保留测试域名（example.com/org/net、test.com/org）与 localhost——它们永不用于真实注册，是文档/测试占位符。
   { name:'email-address', re:/\b[A-Z0-9._%+-]+@(?!example\.(?:com|org|net)\b|test\.(?:com|org)\b|localhost\b)[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
@@ -63,6 +64,11 @@ function ignoredDirectory(relative) {
   if (!releaseMode && parts[0] === 'packaging' && /\.log$/i.test(parts.at(-1))) return true;
   return false;
 }
+function ignoredRootFile(name) {
+  if (releaseMode) return false;
+  if (name === '任务续接与验收清单.md' || name === 'AGENTS.md' || name === 'SOURCE_OF_TRUTH.md') return true;
+  return /(?:验收|测量|检查报告|验证记录|架构验证|内存与恢复|专注内存|资源释放|功能与恢复|本轮自启动|Windows本地格式接入|Windows便携版实测|Windows三平台回归|Windows下载对照|Windows音质验证)/.test(name);
+}
 
 const findings = [];
 let scanned = 0;
@@ -75,6 +81,8 @@ async function walk(directory, relative = '') {
       if (!ignoredDirectory(childRelative)) await walk(full, childRelative);
       continue;
     }
+    if (!relative && ignoredRootFile(entry.name)) continue;
+    if (!releaseMode && childRelative.replaceAll('\\','/') === 'tools/_cdp-shot.mjs') continue;
     if (!entry.isFile() || !textExtensions.has(path.extname(entry.name).toLowerCase())) continue;
     if (/\.pyc$/i.test(entry.name)) {
       findings.push({ path:childRelative, rule:'python-bytecode' });
@@ -110,7 +118,9 @@ async function walk(directory, relative = '') {
       rule.re.lastIndex = 0;
       if (rule.re.test(text)) findings.push({ path:childRelative, rule:rule.name });
     }
-    const ips = text.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g) || [];
+    const ips = (text
+      .replace(/(?:Windows NT |(?:Chrome|Chromium|Edg|Firefox|Safari|Version)\/)\d+(?:\.\d+)+/gi,'')
+      .match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g) || []);
     for (const ip of new Set(ips)) {
       if (thirdPartyAttribution || testFixture) continue;
       if (!allowedLocalAddresses.has(ip)) findings.push({ path:childRelative, rule:'private-ip-address' });

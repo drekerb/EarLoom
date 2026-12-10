@@ -39,3 +39,7 @@ test('factory hotkeys restore independently of the saved user defaults',async()=
   assert.equal(store.value.hotkeys.bindings.toggle,'Control+Shift+P');
  }finally{await rm(folder,{recursive:true,force:true});}
 });
+test('auto play on launch defaults off and accepts an explicit opt-in',()=>{
+ assert.equal(defaults.general.autoPlayOnLaunch,false);
+ assert.equal(mergePreferences(defaults,{general:{autoPlayOnLaunch:true}}).general.autoPlayOnLaunch,true);
+});

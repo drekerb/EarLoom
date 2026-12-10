@@ -19,7 +19,7 @@
 .depth-on .hero-action{transform:translateZ(34px)}
 .depth-on .hero .orbit{transform:translateZ(18px) rotateX(12deg) rotateY(-22deg) rotate(-24deg)}
 .depth-on .track-row{position:relative;transition:transform .18s ease-out,background .18s,box-shadow .18s;transform:none;transform-origin:center}
-.depth-on .track-row:hover,.depth-on .track-row:focus-within{background:#b4d5bf0e;transform:translateY(-2px) scale(1.004);box-shadow:0 6px 15px #0003,inset 0 1px #c9e4d51a;z-index:1}
+.depth-on .track-row:hover,.depth-on .track-row:focus-within{background:#b4d5bf0e;transform:none;box-shadow:0 6px 15px #0003;z-index:1}
 .depth-on .track-title .art{transform:none;box-shadow:none}
 .depth-on .track-row .icon-btn:hover,.depth-on .queue-item .icon-btn:hover{transform:none}
 .depth-on .nav-item{transition:transform .2s,background .2s,box-shadow .2s}
@@ -400,8 +400,8 @@ html.electron-shell body{background:#090e0c!important}
 #desktop-lyrics-bar[aria-pressed="true"]{color:var(--accent);border-color:currentColor}
 @media(max-width:600px){.player-bar .lyric-label-button{min-width:56px;padding:0 7px;font-size:10px}}
 
-/* The complete queue scrolls continuously; offscreen rows skip painting. */
-#queue-list>.queue-item{content-visibility:auto;contain-intrinsic-size:auto 64px}
+/* 抽屉打开时行数有限（最多几百行），保持真实布局，避免 content-visibility 估算高度导致定位偏移。 */
+#queue-list>.queue-item{content-visibility:visible}
 
 .player-bar .lyric-label-button{min-width:44px;padding:0 15px;background:var(--surface,#eef3fa);border:1px solid var(--line,#dce5f0);border-radius:999px;font-weight:500}
 .track-table>.track-row,.discovery-grid>.discovery-card,.online-playlist-grid>.playlist-card{content-visibility:auto;contain-intrinsic-size:auto 76px}

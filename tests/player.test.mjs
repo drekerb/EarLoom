@@ -28,7 +28,7 @@ wav.write('RIFF'); wav.writeUInt32LE(wav.length-8,4); wav.write('WAVEfmt ',8); w
 before(async()=>{
   temporary = await mkdtemp(path.join(os.tmpdir(),'minelink-test-'));
   proc = spawn(process.execPath,[fileURLToPath(new URL('../server.mjs', import.meta.url))],{cwd:process.cwd(),env:{...process.env,PORT:'4428',MINELINK_DATA:temporary},stdio:['ignore','pipe','pipe']});
-  await new Promise((resolve,reject)=>{ proc.stdout.once('data',resolve); proc.once('exit',c=>reject(new Error('server exit '+c))); proc.stderr.once('data',d=>reject(new Error(String(d)))); });
+  await new Promise((resolve,reject)=>{ proc.stdout.once('data',resolve); proc.once('exit',c=>reject(new Error('server exit '+c))); proc.stderr.on('data',d=>{const text=String(d);if(!/ExperimentalWarning: SQLite|Use `node --trace-warnings`/.test(text))reject(new Error(text));}); });
 });
 after(async()=>{ proc?.kill(); await new Promise(resolve=>proc?.once('exit',resolve)); await rm(temporary,{recursive:true,force:true}); });
 test('LRC multi timestamps, fractions, offsets, malformed seconds',()=>{

@@ -1,7 +1,7 @@
 
 const selector='[data-sort-track]';
 const interactive='input,a,select,textarea,[data-favorite],[data-menu]';
-const wait=360;
+const activationDistance=6;
 function animateRows(rows,before,dragged){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  for(const row of rows){
@@ -19,21 +19,32 @@ export function installPlaylistDrag(container,save){
   if(!gesture)return;
   clearTimeout(gesture.timer);
   cancelAnimationFrame(gesture.scroll);
-  gesture.row.classList.remove('drag-song');
+  gesture.row.classList.remove('drag-song','row-press');
   gesture.row.style.removeProperty('--drag-dy');
   gesture=null;
  };
  function place(clientX,clientY){
   const g=gesture;if(!g?.moving||!g.row.isConnected)return;
-  const targets=[...g.parent.querySelectorAll(selector)];
-  const over=document.elementFromPoint(clientX,clientY)?.closest(selector);
-  if(over&&over!==g.row&&over.parentElement===g.parent){
-   const from=targets.indexOf(g.row),to=targets.indexOf(over);
-   const range=targets.slice(Math.max(0,Math.min(from,to)-2),Math.max(from,to)+3);
-   const before=new Map(range.filter(row=>row.getBoundingClientRect().bottom>=0&&row.getBoundingClientRect().top<=innerHeight).map(row=>[row,row.getBoundingClientRect().top]));
-   g.parent.insertBefore(g.row,to>from?over.nextElementSibling:over);
-   g.target=over.dataset.sortTrack;g.after=to>from;
-   animateRows(range,before,g.row);
+  const rows=[...g.parent.querySelectorAll(selector)].filter(row=>row!==g.row);
+  if(rows.length){
+   const origin=rows[0].offsetParent||document.body;
+   const pointerY=clientY-origin.getBoundingClientRect().top;
+   let target=null,after=false;
+   for(const row of rows){
+    const middle=row.offsetTop+row.offsetHeight/2;
+    if(pointerY<middle){target=row;after=false;break;}
+   }
+   if(!target){target=rows.at(-1);after=true;}
+   const key=target.dataset.sortTrack+':'+(after?'after':'before');
+   if(key!==g.targetKey){
+    const all=[...g.parent.querySelectorAll(selector)];
+    const from=all.indexOf(g.row),to=all.indexOf(target);
+    const range=all.slice(Math.max(0,Math.min(from,to)-2),Math.max(from,to)+3);
+    const before=new Map(range.filter(row=>row.getBoundingClientRect().bottom>=0&&row.getBoundingClientRect().top<=innerHeight).map(row=>[row,row.getBoundingClientRect().top]));
+    g.parent.insertBefore(g.row,after?target.nextElementSibling:target);
+    g.target=target.dataset.sortTrack;g.after=after;g.targetKey=key;
+    animateRows(range,before,g.row);
+   }
   }
   const rect=g.row.getBoundingClientRect(),offset=Number.parseFloat(g.row.style.getPropertyValue('--drag-dy'))||0;
   g.row.style.setProperty('--drag-dy',(clientY-(rect.top-offset)-g.grab)+'px');
@@ -49,21 +60,27 @@ export function installPlaylistDrag(container,save){
   }
   g.scroll=requestAnimationFrame(scroll);
  }
+ function startDrag(g){
+  if(g.moving)return;
+  g.moving=true;g.grab=g.y-g.row.getBoundingClientRect().top;
+  g.row.classList.remove('row-press');
+  g.row.classList.add('drag-song');g.row.setPointerCapture(g.id);
+  g.scroll=requestAnimationFrame(scroll);
+ }
  container.addEventListener('pointerdown',event=>{
   if(gesture||event.button!==0||event.target.closest(interactive))return;
   const row=event.target.closest(selector);
   if(!row||event.pointerType!=='mouse'&&!event.target.closest('[data-drag-handle]'))return;
   const parent=row.parentElement,scroller=row.closest('main'),view=parent.dataset.sortPlaylist;
-  gesture={row,parent,scroller,view,id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,scroll:0,originalNext:row.nextElementSibling};
-  gesture.timer=setTimeout(()=>{
-   const g=gesture;if(!g||!row.isConnected)return clear();
-   g.moving=true;g.grab=g.y-row.getBoundingClientRect().top;
-   row.classList.add('drag-song');row.setPointerCapture(g.id);g.scroll=requestAnimationFrame(scroll);
-  },wait);
+  gesture={row,parent,scroller,view,id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,scroll:0,moving:false,originalNext:row.nextElementSibling};
+  row.classList.add('row-press');
  });
  window.addEventListener('pointermove',event=>{
   const g=gesture;if(!g||g.id!==event.pointerId)return;
-  if(!g.moving){if(Math.hypot(event.clientX-g.x,event.clientY-g.y)>8)clear();return;}
+  if(!g.moving){
+   if(Math.hypot(event.clientX-g.x,event.clientY-g.y)<=activationDistance){g.lastX=event.clientX;g.lastY=event.clientY;return;}
+   startDrag(g);
+  }
   event.preventDefault();
   g.lastX=event.clientX;g.lastY=event.clientY;place(g.lastX,g.lastY);
  },{passive:false});

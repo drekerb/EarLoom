@@ -1,7 +1,7 @@
 const {BrowserWindow, session} = require('electron');
 const {createHash} = require('node:crypto');
-const {qqDiscovery, qqCredentials} = require('./qq-discovery.cjs');
-const {kugouDiscovery, kugouCredentials} = require('./kugou-discovery.cjs');
+const {qqDiscovery, qqCredentials, qqListSongs} = require('./qq-discovery.cjs');
+const {kugouDiscovery, kugouCredentials, kugouListSongs, kugouPlayback, kugouSearch} = require('./kugou-discovery.cjs');
 const netease=require('./netease-account.cjs');
 
 const origin = 'https://music.163.com';
@@ -17,12 +17,12 @@ const providers = {
   tx: {name: 'QQ 音乐', login: 'https://y.qq.com/n/ryqq_v2/',
     hosts: new Set(['y.qq.com', 'xui.ptlogin2.qq.com', 'ui.ptlogin2.qq.com', 'ptlogin2.qq.com',
       'ssl.ptlogin2.qq.com', 'graph.qq.com', 'open.weixin.qq.com', 'login.weixin.qq.com']),
-    read: qqDiscovery, credentials: qqCredentials},
+    read: qqDiscovery, listSongs: qqListSongs, credentials: qqCredentials},
   kg: {name: '酷狗音乐', login: 'https://m.kugou.com/loginReg.php?act=login',
     hosts: new Set(['m.kugou.com', 'm3ws.kugou.com', 'www.kugou.com', 'h5.kugou.com', 'loginservice.kugou.com',
       'login-user.kugou.com', 'openplat-user.kugou.com', 'reg-user.kugou.com', 'open.weixin.qq.com', 'login.weixin.qq.com',
       'graph.qq.com', 'xui.ptlogin2.qq.com', 'ptlogin2.qq.com', 'ssl.ptlogin2.qq.com']),
-    read: kugouDiscovery, credentials: kugouCredentials},
+    read: kugouDiscovery, listSongs: kugouListSongs, playback: kugouPlayback, search: kugouSearch, credentials: kugouCredentials},
 };
 
 function allowed(url, hosts) {

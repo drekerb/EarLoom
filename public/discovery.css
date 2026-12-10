@@ -41,9 +41,21 @@ body[data-main-view=home]>main[data-home-style=ink]{--accent:#c1c8ef;--gold:#a9b
 .download-fields label{display:grid;gap:8px;min-width:0}
 .download-fields label>span{font-size:13px;font-weight:600}
 .download-fields .rounded-select{width:100%;min-width:0;gap:8px;text-align:left}
+.download-fields .download-fixed{margin:0;padding:10px 12px;border:1px dashed rgba(148,163,184,.42);border-radius:10px;font-size:12.5px;line-height:1.55;color:#a8b3c7}
+.download-fields .download-fixed strong{display:block;color:inherit;font-weight:600;margin-bottom:2px}
 .download-fields .select-caption{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .download-prompt .menu-actions{display:flex;flex-flow:row wrap;justify-content:flex-end;gap:8px}
 .download-prompt .menu-actions button{justify-content:center}
+/* 音质用可见的选项卡片，避免原生 select 弹层在 modal 内定位错乱、点一下就收 */
+.download-quality{display:grid;gap:8px;min-width:0}
+.download-quality>span{font-size:13px;font-weight:600}
+.quality-options{display:grid;gap:6px}
+.quality-option{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:9px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.3);background:rgba(255,255,255,.04);color:inherit;font-size:12.5px;line-height:1.4;text-align:left}
+.quality-option strong{font-weight:600}
+.quality-option small{color:#9fb0a6;font-size:11px;white-space:nowrap}
+.quality-option.selected{border-color:#9fd8b0;background:rgba(159,216,176,.16);box-shadow:inset 0 0 0 1px rgba(159,216,176,.35)}
+.quality-option:focus-visible{outline:2px solid #9fd8b0;outline-offset:2px}
+.download-fixed-note{margin:0;font-size:11px;line-height:1.5;color:#9fb0a6}
 
 .online-charts,.online-feed{margin:28px 0}
 .online-charts .section-heading,.online-feed .section-heading{flex-wrap:wrap;gap:10px;margin-bottom:12px}

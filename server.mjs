@@ -6,7 +6,7 @@ import {localThemeModels,generateFocusTheme} from './lib/focus-theme-ai.mjs';
 import {playlistActions} from './lib/playlist-actions.mjs';
 import {batchDownloads} from './lib/batch-downloads.mjs';
 import {DownloadHistory} from './lib/download-history.mjs';
-import {MusicdlDownloads} from './lib/musicdl-downloads.mjs';
+import {MusicdlDownloads,clearMusicdlSearchCache} from './lib/musicdl-downloads.mjs';
 import {OnlineAlbums} from './lib/online-albums.mjs';
 import {AppleCatalog} from './lib/apple-catalog.mjs';
 import {PublicMusicCatalogs} from './lib/public-music-catalogs.mjs';
@@ -18,13 +18,15 @@ import {PreferenceStore} from './lib/preferences.mjs';
 import {focusAsset,embeddedFocusUrl} from './lib/focus-assets.mjs';
 import {FocusImages} from './lib/focus-images.mjs';
 import {ThemeBackground} from './lib/theme-background.mjs';
-import {onlineNetworkError} from './lib/online-network-error.mjs';
+import {engineFor} from './lib/engines/index.mjs';
 import {OnlinePlaylists,featuredPage,catalogTrack,coverUrl,playlistUpdated} from './lib/online-playlists.mjs';
 import roamingManifest from './public/liziair-stages/manifest.json' with {type:'json'};
 const roamingFiles=new Set(roamingManifest.files);
 import {OnlineCharts} from './lib/online-charts.mjs';
 import {deletionFiles,removeFiles} from './lib/song-deletion.mjs';
 import {OnlineMusic} from './lib/online-music.mjs';
+import {readInterfaceAuth,writeInterfaceAuth} from './lib/download-interface-auth.mjs';
+import {onlineNetworkError} from './lib/online-network-error.mjs';
 import {coverCache} from './lib/cover-cache.mjs';
 import http from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
@@ -209,11 +211,63 @@ const validCollection=value=>{
   if(!value||typeof value!=='object')return false;
   const {kind,source,id,query}=value;
   if(typeof source!=='string')return false;
-  if(kind==='search')return ['kg','wy','tx','mg','qishui','apple','spotify','ytmusic'].includes(source)||/^custom-[a-f0-9-]{36}$/.test(source)
+  if(kind==='search')return ['kg','wy','tx','mg','qishui','apple','spotify','ytmusic','kw','fivesing','audius','jiosaavn','jamendo','musicdl','wydl','kgdl'].includes(source)||/^custom-[a-f0-9-]{36}$/.test(source)
     ?typeof query==='string'&&query.trim().length>0&&query.length<=100:false;
   if(kind==='chart'||kind==='album')return (kind==='chart'?['kg','wy','tx']:['kg','wy','tx','qishui','apple']).includes(source)&&/^\d{1,20}$/.test(id);
   return kind==='playlist'&&['kg','wy','tx','apple','spotify','qishui'].includes(source)&&/^(?:\d{1,20}|pl\.[A-Za-z0-9-]{1,100}|[A-Za-z0-9]{22})$/.test(id);
 };
+// 账号歌单聚合：登录平台账号后，把该平台的歌单同步到侧边栏「我的歌单」（跟随账号，退出即消失）。
+// 缓存 30 秒，避免每次刷新都触发平台 API（QQ/酷狗的 read 较慢）。
+const accountPlaylistCache=new Map();
+async function collectAccountPlaylists(uid){
+  const hit=accountPlaylistCache.get(uid);
+  if(hit&&Date.now()-hit.time<30000)return hit;
+  const playlists=[],likes=[];
+  const push=(source,rows)=>{for(const p of (Array.isArray(rows)?rows:[])){if(!p||!p.id)continue;playlists.push({id:'account:'+source+':'+p.id,name:p.title||p.name||'歌单',count:Number(p.count||p.trackCount||0)||0,online:true,account:true,source,onlineId:String(p.id),image:p.image||p.picUrl||p.cover||''});}};
+  try{
+    if(globalThis.minelinkQishuiAccount){
+      const r=await globalThis.minelinkQishuiAccount.read(null);
+      if(r?.signedIn){push('qishui',r.playlists);if(Array.isArray(r.tracksPreview))likes.push(...r.tracksPreview.map(t=>({...t,liked:true})));}
+    }
+  }catch{}
+  if(globalThis.minelinkMusicAccountDiscovery){
+    for(const source of ['wy','tx','kg']){
+      try{
+        const d=await globalThis.minelinkMusicAccountDiscovery(uid,source,'read');
+        if(d?.signedIn){
+          push(source,d.playlists);push(source,d.library);
+          if(source==='tx')playlists.push({id:'account:tx:qq-liked',name:'我喜欢的歌曲',count:0,online:true,account:true,source:'tx',onlineId:'qq-liked',image:''});
+        }
+      }catch{}
+    }
+  }
+  const result={playlists,likes,time:Date.now()};
+  accountPlaylistCache.set(uid,result);
+  return result;
+}
+// 账号「喜欢/收藏」歌曲聚合：登录后把平台红心歌曲同步到 Earloom 的收藏视图（跟随账号）。
+const accountLikesCache=new Map();
+async function collectAccountLikes(uid){
+  const hit=accountLikesCache.get(uid);
+  if(hit&&Date.now()-hit.time<30000)return hit;
+  const likes=[];
+  try{
+    if(globalThis.minelinkQishuiAccount){
+      const liked=await globalThis.minelinkQishuiAccount.listSongs(null,'qishui-liked',1);
+      if(Array.isArray(liked?.tracks))likes.push(...liked.tracks);
+    }
+  }catch{}
+  if(globalThis.minelinkMusicAccountDiscovery){
+    try{
+      const liked=await globalThis.minelinkMusicAccountDiscovery(uid,'wy','playlist',{id:'likes',page:1});
+      if(Array.isArray(liked?.tracks))likes.push(...liked.tracks.map(row=>catalogTrack('wy',row)).filter(track=>track.rid));
+    }catch{}
+  }
+  const tracks=online.remember(uid,likes.filter(Boolean));
+  const result={tracks,time:Date.now()};
+  accountLikesCache.set(uid,result);
+  return result;
+}
 async function handler(req, res) {
   let pathname='';
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -412,14 +466,39 @@ async function handler(req, res) {
         if(!data?.playlist)throw fail(403,'请先扫码登录汽水音乐');
         return json(res,200,{playlist:data.playlist,more:data.more,total:data.total,tracks:online.remember(uid,data.tracks)});
       }
-      const accountPlaylist=pathname.match(/^\/api\/online\/account-playlists\/wy\/(likes|\d{1,20})$/);
+      if(pathname==='/api/online/account-playlists'&&req.method==='GET'){
+        if(!isLocal(req))return json(res,200,{playlists:[],likes:[],available:false});
+        const data=await collectAccountPlaylists(uid);
+        return json(res,200,{playlists:data.playlists,likes:data.likes,available:Boolean(globalThis.minelinkQishuiAccount||globalThis.minelinkMusicAccountDiscovery)});
+      }
+      if(pathname==='/api/online/account-likes'&&req.method==='GET'){
+        if(!isLocal(req))return json(res,200,{tracks:[],available:false});
+        const data=await collectAccountLikes(uid);
+        return json(res,200,{tracks:data.tracks,available:Boolean(globalThis.minelinkQishuiAccount||globalThis.minelinkMusicAccountDiscovery)});
+      }
+      // 下载接口（网易云下载接口 / 酷狗下载接口）登录态：仅服务这两个独立音源，不影响 kg/wy。
+      if(pathname==='/api/online/download-interfaces/account'&&req.method==='GET'){
+        const auth=await readInterfaceAuth(dataRoot);
+        return json(res,200,{neteasePresent:Boolean(auth.neteaseCookie),kugouPresent:Boolean(auth.kugouCookie),updatedAt:auth.updatedAt});
+      }
+      if(pathname==='/api/online/download-interfaces/account'&&req.method==='POST'){
+        const input=await body(req,16384);
+        const patch={};
+        if(input.neteaseCookie!==undefined)patch.neteaseCookie=input.neteaseCookie;
+        if(input.kugouCookie!==undefined)patch.kugouCookie=input.kugouCookie;
+        const saved=await writeInterfaceAuth(dataRoot,patch);
+        return json(res,200,{neteasePresent:Boolean(saved.neteaseCookie),kugouPresent:Boolean(saved.kugouCookie),updatedAt:saved.updatedAt});
+      }
+      const accountPlaylist=pathname.match(/^\/api\/online\/account-playlists\/(wy|kg|tx)\/(likes|\d{1,20}|qq-liked)$/);
       if(accountPlaylist&&req.method==='GET'){
         if(!isLocal(req)||!globalThis.minelinkMusicAccountDiscovery)throw fail(403,'个人歌单仅可在电脑版使用');
+        const source=accountPlaylist[1];
         const page=Math.max(1,Math.min(100,Number.parseInt(url.searchParams.get('page'),10)||1));
-        const data=await globalThis.minelinkMusicAccountDiscovery(uid,'wy','playlist',{id:accountPlaylist[1],page});
-        if(!data?.playlist)throw fail(403,'请先在账号中心登录网易云音乐');
-        const playlist={...data.playlist,source:'wy',image:coverUrl(data.playlist.image)};
-        return json(res,200,{playlist,more:data.more,tracks:online.remember(uid,data.tracks.map(row=>catalogTrack('wy',row)).filter(track=>track.rid))});
+        const data=await globalThis.minelinkMusicAccountDiscovery(uid,source,'playlist',{id:accountPlaylist[2],page});
+        if(!data?.playlist)throw fail(403,'请先在账号中心登录'+({wy:'网易云音乐',kg:'酷狗音乐',tx:'QQ 音乐'}[source]));
+        const playlist={...data.playlist,source,image:coverUrl(data.playlist.image||data.playlist.picUrl||data.playlist.cover||'')};
+        const tracks=source==='wy'?(data.tracks.map(row=>catalogTrack('wy',row)).filter(track=>track.rid)):(data.tracks||[]);
+        return json(res,200,{playlist,more:data.more,tracks:online.remember(uid,tracks)});
       }
       const accountDiscoveryRoute=pathname.match(/^\/api\/online\/account-discovery\/(wy|tx|kg)$/);
       if(accountDiscoveryRoute){
@@ -491,7 +570,7 @@ async function handler(req, res) {
         if(!isLocal(req))throw fail(403,'音源管理仅限本机');
         const id=customSourceRoute[1];
         if(req.method==='POST'&&customSourceRoute[2]){
-          const work=async()=>({item:await online.custom.check(uid,id)});
+          const work=async()=>{const item=await online.custom.check(uid,id);if(item.status==='ready')await online.healthStore().set(id,{status:'ok',reason:'重新检测通过',failures:0});return {item};};
           return url.searchParams.get('wait')==='0'?json(res,202,online.custom.startJob(uid,'check:'+id,work)):json(res,200,await work());
         }
         if(req.method==='DELETE'){
@@ -500,12 +579,22 @@ async function handler(req, res) {
           return json(res,200,{ok:true});
         }
       }
-      if(pathname==='/api/online/status'&&req.method==='GET')return json(res,200,{sources:await online.sources(uid),customEngines:online.custom.engines(uid),folder:online.folder(uid),musicdlAvailable:online.musicdl.available(),...online.preferences(uid)});
+      if(pathname==='/api/online/status'&&req.method==='GET'){await online.probeSources(uid).catch(()=>null);return json(res,200,{sources:await online.sources(uid),customEngines:await online.enginesWithHealth(uid),health:await online.healthSnapshot(),folder:online.folder(uid),musicdlAvailable:online.musicdl.available(),...online.preferences(uid)});}
       if(pathname==='/api/online/open-official'&&req.method==='POST'){if(!isLocal(req))throw fail(403,'只能在本机打开');const input=await body(req),target=new URL(input.url);if(target.protocol!=='https:'||target.username||target.password||!['open.spotify.com','music.youtube.com','music.douyin.com','music.migu.cn','music.apple.com'].includes(target.hostname))throw fail(400,'不支持的官方平台地址');if(!globalThis.minelinkOpenMusicUrl)throw fail(400,'请在桌面端打开官方平台');await globalThis.minelinkOpenMusicUrl(target.href);return json(res,200,{ok:true});}
       if(pathname==='/api/online/qishui/share'&&req.method==='POST'){if(!isLocal(req))throw fail(403,'只能在本机打开分享');const input=await body(req,8192);try{const track=await online.publicCatalogs.share(input.text);return json(res,200,{track:online.remember(uid,[track])[0]});}catch(error){throw fail(400,error.message);}}
       if(pathname==='/api/online/search'&&req.method==='GET'){
         const source=url.searchParams.get('source')||'wy';
         const query=url.searchParams.get('q'),page=url.searchParams.get('page');
+        if(source==='qishui'){
+          try{
+            const engine=engineFor('qishui-engine');
+            if(engine){
+              const pageNumber=Math.max(1,Number(page)||1);
+              const rows=await engine.search(query,{page:pageNumber,limit:18});
+              return json(res,200,{tracks:online.remember(uid,rows),page:pageNumber,more:rows.length>=18});
+            }
+          }catch{}
+        }
         if(source==='qishui'&&globalThis.minelinkQishuiAccount){
           const status=globalThis.minelinkQishuiAccount.qr.status();
           if(status&&status.loggedIn){
@@ -543,7 +632,7 @@ async function handler(req, res) {
       if(pathname==='/api/download-history'&&req.method==='GET')return json(res,200,{jobs:downloadHistory.list(uid),deletePrompt:online.preferences(uid).deletePrompt});
       if(pathname==='/api/download-history/clear'&&req.method==='POST'){if(!isLocal(req))throw fail(403,'只能从本机清除下载记录');const input=await body(req,1024);if(input.confirmRecords!==true)throw fail(400,'请先确认仅清除下载记录');const scope=input.scope??'all';if(!['all','failed'].includes(scope))throw fail(400,'清除范围无效');try{return json(res,200,await downloadHistory.clear(uid,scope));}catch(error){throw fail(409,error.message);}}
       if(pathname==='/api/download-history/delete-preview'&&req.method==='POST'){if(!isLocal(req))throw fail(403,'只能从本机管理下载文件');try{return json(res,200,downloadHistory.previewDelete(uid,(await body(req,24000)).ids));}catch(e){throw fail(400,e.message);}}
-      if(pathname==='/api/download-history/delete-files'&&req.method==='POST'){if(!isLocal(req))throw fail(403,'只能从本机删除下载文件');try{return json(res,200,await downloadHistory.deleteSelected(uid,await body(req,1024),historyDeletionOptions));}catch(e){throw fail(409,e.message);}}
+      if(pathname==='/api/download-history/delete-files'&&req.method==='POST'){if(!isLocal(req))throw fail(403,'只能从本机删除下载文件');try{const result=await downloadHistory.deleteSelected(uid,await body(req,1024),historyDeletionOptions);if(result.ok)globalThis.minelinkReleaseVisualCaches?.();return json(res,200,result);}catch(e){throw fail(409,e.message);}}
       const historyItem=pathname.match(/^\/api\/download-history\/([a-f0-9-]{36})$/);
       const historyLocation=pathname.match(/^\/api\/download-history\/([a-f0-9-]{36})\/location$/);
       if(historyLocation&&req.method==='POST'){
@@ -589,10 +678,10 @@ async function handler(req, res) {
         if (!isLocal(req)) throw fail(403,'电脑播放器只能从本机控制');
         if (!player.ready) throw fail(503,'独立播放核心尚未启动，请用 Start.cmd 启动');
         const input = await body(req,128*1024);
-        if(input.action==='insert'||input.action==='enqueue'){
-          if(input.action==='enqueue'&&player.ownerId&&player.ownerId!==uid)throw fail(403,'不能控制其他账号的播放');
+        if(input.action==='insert'||input.action==='enqueue'||input.action==='append'){
+          if(input.action!=='insert'&&player.ownerId&&player.ownerId!==uid)throw fail(403,'不能控制其他账号的播放');
           const id=String(input.trackId||'');if(!online.get(uid,id))ownedTrack(uid,id);else await online.resolve(uid,id);
-          if(input.action==='enqueue')player.enqueue(uid,id);else player.insert(uid,id);
+          if(input.action==='enqueue')player.enqueue(uid,id);else if(input.action==='append')player.append(uid,id);else player.insert(uid,id);
         } else if (input.action === 'load') {
           const id = String(input.trackId||''); if(!online.get(uid,id))ownedTrack(uid,id);else await online.resolve(uid,id);
           if (!Array.isArray(input.queue) || input.queue.length > 2000 || input.queue.some(x=>typeof x!=='string')) throw fail(400,'播放队列无效或超过 2000 首');
@@ -620,7 +709,7 @@ async function handler(req, res) {
       if (pathname === '/api/cache' && req.method === 'POST') {
         if(!isLocal(req)||!globalThis.minelinkClearCache)throw fail(403,'请在电脑播放器中清理缓存');
         await body(req,1024);
-        const downloads=await online.clearDownloadCache(uid);return json(res,200,{...await globalThis.minelinkClearCache(),downloads});
+        const downloads=await online.clearDownloadCache(uid);const released=globalThis.minelinkReleaseVisualCaches?.()||null;return json(res,200,{...await globalThis.minelinkClearCache(),downloads,released});
       }
       if (pathname === '/api/desktop' && req.method === 'POST') {
         if (!isLocal(req) || !player.ready) throw fail(403,'此功能仅在本机独立播放器中可用');
@@ -641,6 +730,11 @@ async function handler(req, res) {
         return json(res, 200, { ok: true });
       }
       if(pathname==='/api/library-order/shuffle'&&req.method==='POST')return json(res,200,{order:libraryOrder.shuffle(uid)});
+      if(pathname==='/api/library-order'&&req.method==='PATCH'){
+        const {trackId,targetId,after}=await body(req,4096);
+        try{return json(res,200,{ids:libraryOrder.move(uid,String(trackId),String(targetId),after)});}
+        catch(error){throw fail(409,error.message);}
+      }
       if (pathname === '/api/tracks' && req.method === 'GET') {
         const tracks = db.prepare("SELECT t.id,t.title,t.artist,t.album,t.original,t.bytes,t.ext,t.cue_start AS cueStart,t.favorite,t.created,length(t.lyrics)>0 AS hasLyrics,COALESCE(p.cover,NULLIF(t.cover,''),'') AS cover,CASE WHEN p.cover IS NOT NULL THEN 'artist' WHEN t.cover<>'' THEN 'song' ELSE '' END AS coverSource FROM tracks t LEFT JOIN artist_pictures p ON p.user_id=t.user_id AND p.artist_key=t.artist_key WHERE t.user_id=? ORDER BY t.created DESC,t.id").all(uid);
         const playlists = db.prepare('SELECT p.id,p.name,count(pt.track_id) AS count,(SELECT t.id FROM playlist_tracks link JOIN tracks t ON t.id=link.track_id WHERE link.playlist_id=p.id AND t.user_id=p.user_id ORDER BY length(t.cover) DESC,t.created DESC LIMIT 1) AS coverTrack FROM playlists p LEFT JOIN playlist_tracks pt ON p.id=pt.playlist_id WHERE p.user_id=? GROUP BY p.id ORDER BY p.created').all(uid);
@@ -870,7 +964,7 @@ async function handler(req, res) {
           db.exec('BEGIN');try{db.prepare('DELETE FROM playlist_tracks WHERE track_id=?').run(track.id);db.prepare('DELETE FROM tracks WHERE id=?').run(track.id);db.prepare('DELETE FROM download_sidecars WHERE user_id=? AND track_id=?').run(uid,track.id);db.exec('COMMIT');}catch(error){db.exec('ROLLBACK');throw error;}
           downloadHistory.forgetRemovedFile(uid,track.id,removed);
           // Retain shared content: other accounts or active streams may still use it.
-          return json(res, 200, { ok: true });
+          return json(res, 200, { ok: true, removed:removed.length });
         }
       }
       if (pathname === '/api/playlists' && req.method === 'POST') {
@@ -1023,7 +1117,7 @@ globalThis.minelinkRequestShutdown=shutdown;
 process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);
 
 
-globalThis.minelinkReleaseVisualCaches=()=>{online.images.clear();online.searches.clear();onlinePlaylists.cache.clear();onlinePlaylists.art.clear();};
+globalThis.minelinkReleaseVisualCaches=()=>{const before={images:online.images.size,searches:online.searches.size,resolved:online.resolved.size,playlists:onlinePlaylists.cache.size};online.images.clear();online.searches.clear();online.resolved.clear();onlinePlaylists.cache.clear();onlinePlaylists.art.clear();covers.clear();clearMusicdlSearchCache();return before;};
 
 
 const transitionFile=path.join(dataRoot,'runtime-transition.json');

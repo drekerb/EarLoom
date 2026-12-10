@@ -70,6 +70,18 @@ export function installPlatformAccounts({api,toast,onChange}){
     timer=setTimeout(poll,1500);
   }catch(error){toast(error.message);}
  }
+ async function loadDownloadAuth(box){
+  try{
+    const state=await api('/online/download-interfaces/account');
+    if(!box.isConnected)return;
+    const map={netease:Boolean(state.neteasePresent),kugou:Boolean(state.kugouPresent)};
+    for(const row of box.querySelectorAll('[data-dl-auth]')){
+      const key=row.dataset.dlAuth,status=row.querySelector('[data-dl-status]'),input=row.querySelector('[data-dl-input]');
+      status.textContent=map[key]?'已填写 Cookie':'未填写（匿名）';
+      if(input)input.placeholder=map[key]?'已填写；输入新值覆盖，留空保留':'粘贴对应平台账号 Cookie';
+    }
+  }catch{for(const el of box.querySelectorAll('[data-dl-status]'))el.textContent='暂时无法确认';}
+ }
  async function mount(){
   const body=dialog.querySelector('#account-body');
   openedFor=document.createElement('section');
@@ -78,22 +90,31 @@ export function installPlatformAccounts({api,toast,onChange}){
    '<div class="platform-account-row" data-platform-account="'+id+'"><div><strong>'+label+'</strong><small role="status">正在检查…</small></div>'+
    (id==='apple'?'<button type="button" class="secondary" data-apple-confirm hidden>确认授权</button>':'')+
    '<button type="button" class="secondary" data-platform-login>'+(id==='qishui'?'扫码登录':'登录')+'</button></div>').join('')+
-   '</div><label class="platform-playback-order">播放顺序 <select aria-label="播放顺序" disabled><option value="account-first">会员账号优先</option><option value="source-first">导入音源优先</option></select></label>'+
+   '</div><div class="download-interface-auth"><h3>下载接口 Cookie（可选）</h3><p class="muted">可选：填入你自己账号的 Cookie 才能下会员/版权曲，仅使用该账号自身权益。留空表示匿名下载；本机已登录对应平台时会优先复用本机登录态，且不会覆盖你手填的值。</p>'+
+   '<div class="platform-account-row" data-dl-auth="netease"><div><strong>网易云下载接口</strong><small data-dl-status>正在检查…</small></div><input type="password" data-dl-input="netease" autocomplete="off" placeholder="粘贴网易云账号 Cookie，留空保留"></div>'+
+   '<div class="platform-account-row" data-dl-auth="kugou"><div><strong>酷狗下载接口</strong><small data-dl-status>正在检查…</small></div><input type="password" data-dl-input="kugou" autocomplete="off" placeholder="粘贴酷狗账号 Cookie，留空保留"></div>'+
+   '<button type="button" class="secondary" data-dl-save>保存下载接口 Cookie</button></div>'+
    '<div class="platform-account-footer"><button type="button" class="secondary" data-platform-refresh>刷新状态</button><button type="button" class="secondary" data-auth-tab="register">本机账号</button></div>';
   body.replaceChildren(box);
-  const order=box.querySelector('select');
-  api('/online/status').then(value=>{if(order.isConnected){order.value=value.playbackOrder;order.disabled=false;document.dispatchEvent(new Event('minelink-selects'));}}).catch(error=>toast(error.message));
-  order.onchange=async()=>{
-   order.disabled=true;
-   try{await api('/online/preferences',{method:'POST',body:JSON.stringify({playbackOrder:order.value})});toast('播放顺序已保存');}
-   catch(error){toast(error.message);const value=await api('/online/status').catch(()=>null);if(value)order.value=value.playbackOrder;}
-   finally{order.disabled=false;document.dispatchEvent(new Event('minelink-selects'));}
-  };
+  void loadDownloadAuth(box);
   box.addEventListener('click',async event=>{
    const button=event.target.closest('button');
    if(!button)return;
    if(button.matches('[data-platform-refresh]')){await update(box);return;}
   if(button.matches('[data-qr-cancel]')){await mount();return;}
+   if(button.matches('[data-dl-save]')){
+    const payload={};
+    for(const key of ['netease','kugou']){
+     const input=box.querySelector('[data-dl-input="'+key+'"]');
+     const value=input?.value?.trim()||'';
+     if(value)payload[key==='netease'?'neteaseCookie':'kugouCookie']=value;
+    }
+    button.disabled=true;
+    try{await api('/online/download-interfaces/account',{method:'POST',body:JSON.stringify(payload)});toast('下载接口 Cookie 已保存');await loadDownloadAuth(box);onChange();}
+    catch(error){toast(error.message);}
+    finally{button.disabled=false;}
+    return;
+   }
    if(!button.matches('[data-platform-login],[data-apple-confirm]'))return;
    const row=button.closest('[data-platform-account]'),id=row.dataset.platformAccount;
    const signed=row.dataset.signed==='true',action=signed?'logout':button.matches('[data-apple-confirm]')?'complete':'open';

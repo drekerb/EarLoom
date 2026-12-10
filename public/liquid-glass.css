@@ -69,7 +69,7 @@ body.desktop-shell .roaming-toolbar .roaming-song-art{
 }
 body.desktop-shell .local-home-panel{border-radius:22px;padding:12px 18px}
 :root[data-visual-quality=high] body.desktop-shell:not(.focus-listening){--glass-backdrop:blur(8px);--glass-control-backdrop:blur(5px)}
-:root:is([data-visual-quality=low],[data-visual-quality=lowest],[data-activity=lowest],[data-activity=covered],[data-focus-through=true],[data-window-focused=false]) body.desktop-shell:not(.focus-listening){
+:root:is([data-visual-quality=low],[data-visual-quality=lowest],[data-activity=lowest],[data-focus-through=true]) body.desktop-shell:not(.focus-listening){
  --glass-backdrop:none;
  --glass-control-backdrop:none;
 }
@@ -99,7 +99,9 @@ html.electron-shell body.desktop-shell:not(.focus-listening,.scene-mode) :is(.to
 }
 
 [data-drag-handle]{touch-action:none;cursor:grab}
-.track-row.drag-song{position:relative;pointer-events:none;z-index:3;scale:1.03;translate:0 var(--drag-dy,0px);box-shadow:var(--glass-depth),0 14px 32px #07091375;background:var(--glass-light),var(--glass-tint)}
+.track-row[data-sort-track]{transition:background .15s,scale .36s cubic-bezier(.18,1.25,.3,1),translate .36s cubic-bezier(.18,1.25,.3,1)}
+.track-row[data-sort-track].row-press{scale:.984;translate:0 1px}
+.track-row.drag-song{position:relative;pointer-events:none;z-index:3;scale:1.03;translate:0 var(--drag-dy,0px);box-shadow:var(--glass-depth),0 14px 32px #07091375;background:var(--glass-light),var(--glass-tint);transition:none;will-change:translate}
 
 :root[data-focus-through=true] :is(.earloom-roaming :is(.roaming-toolbar,.roaming-lyric-panel),body.earloom-roaming-active > #queue-drawer){visibility:hidden!important}
 :root[data-focus-through=true] :is(.earloom-roaming,.scene-world){background:transparent!important}
@@ -293,3 +295,41 @@ html body.desktop-shell:not(.focus-listening) :is(
 html body.desktop-shell:not(.focus-listening) :is(.content,#settings-dialog) :is(.switch,.pref-field input[type=checkbox]){
  box-shadow:inset 0 1px rgb(255 255 255 / .18);
 }
+
+/* Queue: fixed header, scrollable songs, album + working favourite action. */
+.queue-drawer{display:flex;flex-direction:column;overflow:hidden}
+.queue-head{flex:none}
+.queue-scroll{flex:1;min-height:0;overflow:auto}
+.queue-head .section-heading{margin:0 0 12px}
+.queue-head-actions{display:flex;align-items:center;gap:3px;margin-left:auto}
+.queue-head-actions .icon-btn{width:32px;height:32px}
+.queue-item{min-height:64px;padding:10px 63px 10px 8px;gap:12px}
+.queue-index{width:19px;flex:none;font-size:10px;line-height:1;color:var(--muted);text-align:center}
+.queue-main{display:flex;align-items:center;gap:13px;flex:1;min-width:0;padding:0;text-align:left;color:inherit;background:none}
+.queue-main .queue-art{width:38px;height:38px;border-radius:9px;flex:none}
+.queue-meta{min-width:0;flex:1;overflow:hidden}
+.queue-meta>strong,.queue-meta>small,.queue-meta>em{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.queue-meta>strong{font-size:11px;font-weight:450;line-height:1.3}
+.queue-meta>small{margin-top:4px;font-size:9px;line-height:1.3;color:var(--muted)}
+.queue-album{font-style:normal;margin-top:2px;font-size:8.5px;line-height:1.3;color:var(--muted);opacity:.72}
+.queue-favorite{position:absolute;right:34px;top:50%;translate:0 -50%;display:flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;opacity:0;pointer-events:none;color:var(--muted);transition:opacity .15s ease,color .15s ease}
+.queue-favorite svg{width:14px;height:14px}
+.queue-item:hover .queue-favorite,.queue-item:focus-within .queue-favorite{opacity:.62;pointer-events:auto}
+.queue-favorite:hover,.queue-favorite:focus-visible{opacity:1;color:var(--text);background:none;box-shadow:none}
+.queue-favorite.selected{color:#ee6687}
+.queue-item:hover .queue-favorite.selected,.queue-item:focus-within .queue-favorite.selected{opacity:1}
+.queue-item .queue-remove{right:6px}
+/* Library column labels stay aligned with the existing five-column track grid. */
+.track-head{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(80px,.4fr) 54px 80px;align-items:center;gap:12px;padding:9px 13px 8px;position:sticky;top:0;z-index:4;font-size:9px;font-weight:500;letter-spacing:.6px;color:var(--muted);background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.track-table:has(> .track-head){border-top:0}
+.track-head-number{text-align:center}
+.track-head-main{display:flex;align-items:center;gap:13px;min-width:0}
+.track-head-cover{width:42px;flex:none;text-align:center}
+.track-head-meta{flex:1;min-width:0}
+.track-head-album{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track-head-format{text-align:left}
+.track-head-actions{display:flex;justify-content:end;gap:3px}
+.track-head-actions span{width:31px;text-align:center}
+@media(max-width:850px){.track-head{display:none}}
+html body.earloom-roaming-active > #queue-drawer:not([hidden]){display:flex;flex-direction:column}
+

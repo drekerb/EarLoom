@@ -86,6 +86,12 @@ export function holdFinishedLyric(lines,index,time,duration){
  return {index:held,time:Math.min(time,last.end)};
 }
 
+// Folia's ending rule: a track that played to its end is an outro, not a user pause. The stage
+// keeps its own clock there, so the last frame must not be frozen like a paused player.
+export function playbackEnded(state){
+ return Boolean(state&&Number.isFinite(state.duration)&&state.duration>2&&state.paused&&Number.isFinite(state.time)&&state.time>=state.duration-.35);
+}
+
 export function lyricBreak(lines,index,position,duration,progress){
  const line=lines[index];
  if(!line)return 'intro';

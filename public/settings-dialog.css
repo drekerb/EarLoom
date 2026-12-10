@@ -6,6 +6,8 @@ body:is(.intro-active,.focus-listening,.scene-mode) .caption-settings{display:no
 .window-chrome .caption-settings{display:grid;place-items:center;color:var(--text)}
 .window-chrome .caption-settings svg{width:17px;height:17px}
 html.electron-shell body.desktop-shell:not(.focus-listening,.scene-mode){--hall-caption-space:164px}
+.about-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.about-actions .secondary{white-space:nowrap}
 
 .settings-dialog{
  --settings-blur:blur(9px);
@@ -21,6 +23,7 @@ html.electron-shell body.desktop-shell:not(.focus-listening,.scene-mode){--hall-
  background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 47%),
   linear-gradient(155deg,rgb(255 255 255 / .11),transparent 54%),var(--settings-face);
  box-shadow:inset 0 1px rgb(255 255 255 / .22),0 16px 48px rgb(12 14 30 / .16);
+ -webkit-backdrop-filter:var(--settings-blur);backdrop-filter:var(--settings-blur);
  -webkit-app-region:no-drag;
 }
 .settings-dialog[open]{
@@ -28,9 +31,22 @@ html.electron-shell body.desktop-shell:not(.focus-listening,.scene-mode){--hall-
  animation:settings-spring-in 410ms linear;
 }
 .settings-dialog::backdrop{
- background:var(--settings-mask);backdrop-filter:var(--settings-blur);
+ background:transparent;backdrop-filter:none;
  animation:settings-mask-in 320ms ease-out;
 }
+/* The modal backdrop cannot be masked in Chromium, so the veil is a normal layer:
+   it blurs the hall but deliberately leaves the player bar sharp at its lobby position. */
+.settings-veil{
+ --settings-veil-blur:blur(9px);
+ position:fixed;inset:0;z-index:100050;pointer-events:none;
+ background:color-mix(in srgb,var(--bg) 44%,transparent);
+ -webkit-backdrop-filter:var(--settings-veil-blur);backdrop-filter:var(--settings-veil-blur);
+ -webkit-mask-image:linear-gradient(to top,transparent 0 calc(var(--player) + 14px),#000 calc(var(--player) + 54px));
+ mask-image:linear-gradient(to top,transparent 0 calc(var(--player) + 14px),#000 calc(var(--player) + 54px));
+}
+.settings-veil[hidden]{display:none}
+:root[data-visual-quality=high] .settings-veil{--settings-veil-blur:blur(13px)}
+:root:is([data-visual-quality=low],[data-visual-quality=lowest],[data-activity=lowest]) .settings-veil{--settings-veil-blur:none}
 @keyframes settings-spring-in{
  0%{scale:.9;opacity:0}
  22%{scale:.95;opacity:.8}
@@ -161,7 +177,7 @@ html.electron-shell body.desktop-shell:not(.focus-listening,.scene-mode){--hall-
  --settings-menu-filter:blur(6px);
  --settings-menu-duration:320ms;
 }
-:root:is([data-visual-quality=lowest],[data-activity=lowest],[data-activity=covered],[data-window-focused=false]) #settings-dialog > .rounded-options{
+:root:is([data-visual-quality=lowest],[data-activity=lowest]) #settings-dialog > .rounded-options{
  --settings-menu-surface:color-mix(in srgb,var(--panel) 96%,var(--bg));
  --settings-menu-filter:none;
  animation:none;
@@ -178,11 +194,11 @@ html.electron-shell body.desktop-shell:not(.focus-listening,.scene-mode){--hall-
  .settings-dialog .pref-field input:not([type=checkbox]):not([type=color]){width:min(44%,240px)!important}
 }
 :root[data-visual-quality=high] .settings-dialog{--settings-blur:blur(13px)}
-:root:is([data-visual-quality=low],[data-visual-quality=lowest],[data-activity=lowest],[data-activity=covered],[data-window-focused=false]) .settings-dialog{
+:root:is([data-visual-quality=low],[data-visual-quality=lowest],[data-activity=lowest]) .settings-dialog{
  --settings-blur:none;
  --settings-face:color-mix(in srgb,var(--panel) 96%,transparent);
 }
-:root:is([data-visual-quality=low],[data-visual-quality=lowest],[data-activity=lowest],[data-activity=covered],[data-window-focused=false]) .preferences-indicator::after{filter:none}
+:root:is([data-visual-quality=low],[data-visual-quality=lowest],[data-activity=lowest]) .preferences-indicator::after{filter:none}
 :root:is([data-visual-quality=lowest],[data-activity=lowest]) .settings-dialog,
 :root:is([data-visual-quality=lowest],[data-activity=lowest]) .settings-dialog::backdrop{animation:none}
 @media(prefers-reduced-motion:reduce){

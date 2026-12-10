@@ -4,13 +4,13 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const files = [path.join(root,'server.mjs'),path.join(root,'desktop'),path.join(root,'lib'),path.join(root,'resources','app'),path.join(root,'tools')];
+const files = [path.join(root,'server.mjs'),path.join(root,'desktop'),path.join(root,'lib'),path.join(root,'resources','app'),path.join(root,'public'),path.join(root,'tools')];
 let checked = 0;
 async function walk(target) {
   for (const entry of await readdir(target,{withFileTypes:true})) {
     const full = path.join(target,entry.name);
     if (entry.isDirectory()) {
-      if (!['node_modules','.cache','__pycache__'].includes(entry.name)) await walk(full);
+      if (!['node_modules','.cache','__pycache__','folia-full','liziair-stages'].includes(entry.name)) await walk(full);
       continue;
     }
     if (!entry.isFile() || !/\.(?:cjs|js|mjs)$/.test(entry.name)) continue;

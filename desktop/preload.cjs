@@ -47,6 +47,8 @@ contextBridge.exposeInMainWorld('minelinkBridge',{
  diagnostics:process.argv.includes('--minelink-diagnostics'),
  preference:input=>ipcRenderer.invoke('minelink-preference',input),
  copySong:text=>ipcRenderer.invoke('minelink-copy-song',text),
+ openExternal:url=>ipcRenderer.invoke('minelink-open-external',url),
+ openLogFolder:()=>ipcRenderer.invoke('minelink-open-log-folder'),
  localAudioPath:file=>webUtils.getPathForFile(file),
  postMessage,
  releaseFocusResources,

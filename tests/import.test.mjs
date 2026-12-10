@@ -28,7 +28,7 @@ const own=client(),other=client();
 before(async()=>{
   png=await sharp({create:{width:1200,height:900,channels:3,background:'#48765c'}}).png().toBuffer();mp3=sampleMp3(png);flac=sampleFlac(png);
   storage=await mkdtemp(path.join(os.tmpdir(),'minelink-import-'));proc=spawn(process.execPath,[fileURLToPath(new URL('../server.mjs',import.meta.url))],{env:{...process.env,PORT:'4458',MINELINK_DATA:storage,MINELINK_NATIVE:'0'},stdio:['ignore','pipe','pipe']});
-  await new Promise((resolve,reject)=>{proc.stdout.once('data',resolve);proc.stderr.once('data',d=>reject(new Error(String(d))));});
+  await new Promise((resolve,reject)=>{proc.stdout.once('data',resolve);proc.stderr.on('data',d=>{const text=String(d);if(!/ExperimentalWarning: SQLite|Use `node --trace-warnings`/.test(text))reject(new Error(text));});});
   await own('/auth/guest',{json:{}});await other('/auth/guest',{json:{}});
 });
 after(async()=>{const exited=new Promise(resolve=>proc.once('exit',resolve));proc.kill();await exited;await rm(storage,{recursive:true,force:true});});

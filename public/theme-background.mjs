@@ -64,8 +64,11 @@ export function installThemeBackground({api,toast}){
  function sync(){
   const inactive=document.hidden||!document.hasFocus()||root.dataset.windowFocused==='false';
   const skipVideo=selection?.kind==='video'&&root.dataset.visualQuality==='lowest';
-  if(uploading||!selection||inactive||skipVideo){unload(inactive||skipVideo);return;}
-  if(media)return;
+  if(uploading||!selection||skipVideo){unload(skipVideo);return;}
+  if(media){
+   if(media.tagName==='VIDEO'&&inactive)media.pause();
+   return;
+  }
   const video=selection.kind==='video',element=document.createElement(video?'video':'img');
   media=element;
   element.className='theme-background-media';element.setAttribute('aria-hidden','true');
@@ -120,8 +123,8 @@ export function installThemeBackground({api,toast}){
   }catch(error){toast(error.message);}
   finally{uploading=false;sync();updateControls();}
  }
- window.addEventListener('blur',()=>unload(true));
- window.addEventListener('focus',sync);
+ window.addEventListener('blur',()=>{if(media?.tagName==='VIDEO')media.pause();});
+ window.addEventListener('focus',()=>{sync();if(media?.tagName==='VIDEO')media.play().catch(()=>{});});
  window.addEventListener('minelink-activity',sync);
  window.addEventListener('minelink-preferences',sync);
  window.addEventListener('pagehide',()=>unload());

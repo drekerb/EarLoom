@@ -26,6 +26,9 @@ const unusedEffects=new Set();
 let effectsAutoReclaimed=false;
 let windowCommandAfterThrough=null;
 let focusThroughPresentation=null,focusThroughRequested=false,focusBeforeSleep=false,focusThroughTransition=false;
+const logFolder=()=>{for(const dir of [path.dirname(process.execPath),root,path.join(root,'data')]){try{if(fs.existsSync(path.join(dir,'error_log.txt')))return dir;}catch{}}return root;};
+ipcMain.handle('minelink-open-external',(event,url)=>{const text=String(url||'');if(!/^https:\/\/github\.com\/drekerb\/EarLoom(?:[/?#]|$)/i.test(text))throw Error('只允许打开 EarLoom 项目相关页面');return shell.openExternal(text);});
+ipcMain.handle('minelink-open-log-folder',()=>shell.openPath(logFolder()));
 // Reclaim the renderer only while the mode and document that requested it are still current.
 ipcMain.handle('minelink-release-focus',(event,kind)=>{
  const contents=event.sender,frame=event.senderFrame;
@@ -272,10 +275,10 @@ function stats(){
  const media=systemMedia.status(),taskbar=taskbarHost.status();
  const hostBytes=minimalMode?Number(audioState.hostBytes||0):0;
  const taskbarBytes=Number(taskbar.workingSet)||0,mediaBytes=Number(media.workingSet)||0;
- const systemMB=hostBytes+taskbarBytes+mediaBytes;
- const main=metrics.find(m=>m.pid===process.pid),audio=metrics.find(m=>m.pid===audioPid),total=metrics.reduce((n,m)=>n+bytes(m),0);
- const ramMB=os.totalmem()/1048576,ramPercent=Math.max(0.1,Math.round((total+systemMB)/ramMB*1000)/10);
- return{native:true,nativeReady:audioReady,shortcuts:globalThis.minelinkShortcuts||[],serviceMB:mb(main?bytes(main):process.memoryUsage().rss),audioMB:mb(audio?bytes(audio):hostBytes),interfaceMB:mb(total-(main?bytes(main):0)-(audio?bytes(audio):0)+taskbarBytes+mediaBytes),totalMB:mb(total+systemMB),ramTotalMB:mb(ramMB),ramPercent,taskbarLyrics:taskbar,totalProcesses:metrics.length+(systemAudio?1:0)+(taskbar.pid?1:0)+(media.pid?1:0),uiProcesses:metrics.filter(m=>m.pid!==process.pid&&m.pid!==audioPid).length,servicePid:process.pid,hostPid:systemAudio?.pid||audioPid||0,uiPid:window?.webContents.getOSProcessId()||0,uiVisible:Boolean(window&&window.isVisible()&&!window.isMinimized()),uiMinimized:Boolean(window?.isMinimized()),uiFullscreen:Boolean(window?._mineFullscreen||window?.isFullScreen()),uiSleeping:sleeping,minimalMode,sampledAt:Date.now(),note:'Earloom 主进程、音频、界面和辅助进程的工作集合计；共享页可能重复计算，不包含 Windows 共享音频服务'};
+ const systemBytes=hostBytes+taskbarBytes+mediaBytes;
+ const main=metrics.find(m=>m.pid===process.pid),audio=metrics.find(m=>m.pid===audioPid),total=metrics.reduce((n,m)=>n+bytes(m),0),totalBytes=total+systemBytes;
+ const ramTotalBytes=os.totalmem(),ramMB=ramTotalBytes/1048576,ramPercent=Math.max(0.1,Math.round(totalBytes/ramTotalBytes*1000)/10);
+ return{native:true,nativeReady:audioReady,shortcuts:globalThis.minelinkShortcuts||[],serviceMB:mb(main?bytes(main):process.memoryUsage().rss),audioMB:mb(audio?bytes(audio):hostBytes),interfaceMB:mb(total-(main?bytes(main):0)-(audio?bytes(audio):0)+taskbarBytes+mediaBytes),totalMB:mb(totalBytes),ramTotalMB:mb(ramTotalBytes),ramPercent,taskbarLyrics:taskbar,totalProcesses:metrics.length+(systemAudio?1:0)+(taskbar.pid?1:0)+(media.pid?1:0),uiProcesses:metrics.filter(m=>m.pid!==process.pid&&m.pid!==audioPid).length,servicePid:process.pid,hostPid:systemAudio?.pid||audioPid||0,uiPid:window?.webContents.getOSProcessId()||0,uiVisible:Boolean(window&&window.isVisible()&&!window.isMinimized()),uiMinimized:Boolean(window?.isMinimized()),uiFullscreen:Boolean(window?._mineFullscreen||window?.isFullScreen()),uiSleeping:sleeping,minimalMode,sampledAt:Date.now(),note:'Earloom 主进程、音频、界面和辅助进程的工作集合计；共享页可能重复计算，不包含 Windows 共享音频服务'};
 }
 function send(command){
  if(systemAudio&&['load','play','pause','stop','seek','volume','stats'].includes(command.type)){systemAudio.stdin.write(JSON.stringify(command)+'\n');return true;}
@@ -295,6 +298,15 @@ globalThis.minelinkTrashFile=file=>require('electron').shell.trashItem(file);
 globalThis.minelinkChooseDownloadFolder=async()=>{const result=await dialog.showOpenDialog(window,{title:'选择音乐下载文件夹',properties:['openDirectory','createDirectory']});return result.canceled?null:result.filePaths[0];};
 globalThis.minelinkAppleAuthorization=require('./apple-auth.cjs')(storage,()=>window);
 globalThis.minelinkMusicAccountDiscovery=require('./music-account-discovery.cjs')(()=>window);
+globalThis.minelinkProviderCookie=async platform=>{
+ const urls={wy:['https://music.163.com/'],kg:['https://www.kugou.com/','https://m.kugou.com/']}[String(platform||'')];
+ if(!urls)return '';
+ try{
+  const jar=windowSession().cookies,seen=new Map();
+  for(const url of urls)for(const cookie of await jar.get({url}))if(cookie.name&&cookie.value&&!seen.has(cookie.name))seen.set(cookie.name,cookie.value);
+  return [...seen].map(([name,value])=>name+'='+value).join('; ');
+ }catch{return '';}
+};
 let clearingCache;
 globalThis.minelinkClearCache=()=>{if(!clearingCache)clearingCache=require('./cache.cjs').clearApplicationCache(windowSession()).finally(()=>{clearingCache=null;});return clearingCache;};
 // Playback is saved and the database is closed by server.shutdown before this final exit.

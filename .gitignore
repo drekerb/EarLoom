@@ -114,3 +114,14 @@ error_log.txt
 
 # Local QA measurement harness (hardcodes machine-specific absolute paths)
 /tools/qa/
+/tools/_cdp-shot.mjs
+
+# Local working notes for individual fixes (not product documentation)
+/DOWNLOAD-ENGINES-1209.md
+/MUSIC-SOURCES-HEALTH-1209.md
+/MUSICDL-FIX-1209.md
+/MUSICDL-PLATFORMS-1207.md
+/MUSICDL-SEARCH-1208.md
+/NATIVE-RESOLVE-1209.md
+/QINGTING-1209.md
+/QUEUE-QQ-FIX-1209.md
