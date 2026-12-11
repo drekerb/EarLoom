@@ -79,11 +79,11 @@
 
 ### Windows Release
 
-发布后从 [GitHub Releases 最新版本页](https://github.com/drekerb/EarLoom/releases/latest) 获取 `EarLoom-Windows-x64.zip`。直接下载链接：
+发布后从 [GitHub Releases 最新版本页](https://github.com/drekerb/EarLoom/releases/latest) 获取 `EarLoom-Windows-x64-1.1.1.zip`。直接下载链接：
 
-**[一键下载 EarLoom Windows x64 便携 ZIP](https://github.com/drekerb/EarLoom/releases/latest/download/EarLoom-Windows-x64.zip)**
+**[一键下载 EarLoom Windows x64 便携 ZIP](https://github.com/drekerb/EarLoom/releases/latest/download/EarLoom-Windows-x64-1.1.1.zip)**
 
-ZIP 旁附 SHA-256 文件。下载后可在 PowerShell 用 `Get-FileHash .\EarLoom-Windows-x64.zip -Algorithm SHA256` 计算本地哈希，并与 Release 上的 `.sha256` 文件比较。
+ZIP 旁附 SHA-256 文件。下载后可在 PowerShell 用 `Get-FileHash .\EarLoom-Windows-x64-1.1.1.zip -Algorithm SHA256` 计算本地哈希，并与 Release 上的 `.sha256` 文件比较。
 
 | 系统 | 当前发布状态 | 说明 |
 |---|---|---|
@@ -96,9 +96,9 @@ ZIP 旁附 SHA-256 文件。下载后可在 PowerShell 用 `Get-FileHash .\EarLo
 
 ### 方式一：下载 Release ZIP 后运行
 
-1. 从 Releases 下载 `EarLoom-Windows-x64.zip`。
+1. 从 Releases 下载 `EarLoom-Windows-x64-1.1.1.zip`。
 2. **解压整个 ZIP，并保留解压目录中的所有文件。**
-3. 在解压出的 `音乐软件` 文件夹内双击 `EarLoom.exe`。
+3. 在解压目录中双击 `EarLoom.exe`。
 4. 不要把 EXE 单独拖出来、复制到别处或只保留 EXE。应用依赖同目录的 Electron、Node.js、C# 原生辅助程序、Python onedir 辅助进程、VC++ DLL、模型和资源。
 5. 首次启动会在可写的程序目录旁建立 `data/` 保存本机设置和用户资料。移动程序前先正常退出；需要保留本机数据时，将整个 `data/` 一并备份。
 
