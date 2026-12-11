@@ -5,7 +5,10 @@ const root=path.dirname(fileURLToPath(import.meta.url));
 const target=path.resolve(process.argv[2]||path.resolve(root,'../Earloom-Windows-x64'));
 await fs.mkdir(target,{recursive:false});
 let count=0;
+const skipDirs=new Set(['vendor/musicdl-runtime','vendor/applemusic-runtime']);
 async function copy(src,dst,ancestors=new Set()){
+ const rel=path.relative(root,src).replaceAll('\\','/');
+ if(skipDirs.has(rel))return;
  const real=await fs.realpath(src),st=await fs.stat(src);
  if(st.isDirectory()){
   if(ancestors.has(real.toLowerCase()))throw Error('Dependency directory cycle: '+src);
