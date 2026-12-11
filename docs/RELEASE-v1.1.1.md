@@ -46,7 +46,9 @@
 
 - `tests/download-engines.test.mjs`：本地完整环境 7 项通过。
 - 公开源码模拟环境：三个引擎文件缺失时正常启动，下载入口不显示三个平台引擎。
-- 安装包构建后会执行发布目录隐私审计；发现 `data/`、`work/`、数据库、日志、Cookie 或本机路径时停止打包。
+- 构建脚本不复制 `data/`、`work/`、`tests/`、个人截图或本机缓存。
+- 发布目录已用默认隐私审计检查 512 个文本文件，未发现个人路径、账号名、Cookie 或凭据。
+- 发布目录已确认不含 `vendor/musicdl-runtime`、`vendor/applemusic-runtime`；安装包只保留三个平台引擎所需的 Mineradio 支撑代码。
 
 ## 四、已知限制
 
