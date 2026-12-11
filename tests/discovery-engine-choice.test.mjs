@@ -27,14 +27,15 @@ test('download dialog shows real declared levels and links format to the selecte
  assert.doesNotMatch(discovery,/singleQuality/);
  assert.doesNotMatch(discovery,/音源原格式（推荐）/);
 });
-test('下载工具下拉包含新增的网易云/酷狗/汽水引擎，且不影响旧引擎',async()=>{
+test('下载工具下拉只显示安装包内置的三个平台引擎，不再显示旧引擎',async()=>{
  const ui=await readFile('public/custom-sources-ui.mjs','utf8');
  assert.match(ui,/网易云引擎/);
  assert.match(ui,/酷狗引擎/);
  assert.match(ui,/汽水引擎/);
- assert.match(ui,/value="legacy"/);
- assert.match(ui,/value="musicdl"/);
- assert.match(ui,/value="lx"/);
+ assert.doesNotMatch(ui,/value="legacy">/);
+ assert.doesNotMatch(ui,/value="musicdl"/);
+ assert.doesNotMatch(ui,/value="lx">/);
+ assert.match(ui,/下载引擎仅完整安装包提供/);
 });
 
 test('custom source choices refuse to fake a 128k fallback',async()=>{

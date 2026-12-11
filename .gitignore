@@ -108,10 +108,13 @@ error_log.txt
 /Windows音质验证*.txt
 /1
 
-# Private platform download engines (shipped only in signed release builds)
+# Private platform download engines and account adapters (shipped only in signed release builds)
 /lib/engines/netease-engine.mjs
 /lib/engines/kugou-engine.mjs
 /lib/engines/qishui-engine.mjs
+/vendor/mineradio/
+/desktop/qishui-account.cjs
+/desktop/kugou-discovery.cjs
 
 # Apple Music upstream media tools exceed GitHub's 100 MB per-file limit
 /vendor/applemusic-upstream/bin/ffmpeg.exe

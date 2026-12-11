@@ -1,6 +1,0 @@
-{
-  "name": "earloom-vendor-mineradio-qishui",
-  "private": true,
-  "type": "commonjs",
-  "description": "Mineradio 汽水音乐接入（GPL-3.0），以 CommonJS 运行。来源与许可证见同目录 NOTICE.md。"
-}

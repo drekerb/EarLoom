@@ -1,6 +1,6 @@
 {
   "name": "earloom",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": false,
   "type": "module",
   "description": "Windows desktop music player with local audio analysis",

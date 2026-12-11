@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
 import {qqCredentials, qqDiscovery} from '../desktop/qq-discovery.cjs';
-import {kugouCredentials, kugouDiscovery} from '../desktop/kugou-discovery.cjs';
+const kugouAdapter = new URL('../desktop/kugou-discovery.cjs', import.meta.url);
 
 test('QQ returns the current daily list, never a past daily or generic feed card', async () => {
   const now = Math.floor(Date.now() / 1000);
@@ -25,7 +26,8 @@ test('QQ returns the current daily list, never a past daily or generic feed card
   assert.deepEqual(result.songs.map(song => song.mid), ['first', 'second']);
 });
 
-test('KuGou reads the dedicated website session and rejects a guaranteed recommendation fallback', async () => {
+test('KuGou reads the dedicated website session and rejects a guaranteed recommendation fallback', {skip: !existsSync(kugouAdapter)}, async () => {
+  const {kugouCredentials, kugouDiscovery} = await import('../desktop/kugou-discovery.cjs');
   const date = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Shanghai'}).format(Date.now()).replaceAll('-', '');
   const profile = {
     cookies: {get: async () => [{name: 'KuGoo', value: 'KugooID=12345&t=test%2Bkey'}, {name: 'kg_mid', value: '45678'}]},

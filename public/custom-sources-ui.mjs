@@ -11,7 +11,7 @@ const labels={ready:'上次检测可用',checking:'检测中',invalid:'音源无
 const available=s=>s.kind==='subscription'?false:(s.available??(s.usable===true||s.status==='ready'||(s.status==='checking'&&s.registered===true)));
 const badge=s=>s.kind==='subscription'&&s.status==='ready'?'订阅已读取':available(s)?(s.status==='checking'?'已导入 · 验证音频中':s.status==='ready'?labels.ready:'已导入 · '+(labels[s.status]||'音频检测未通过')):labels[s.status]||'未验证';
 const engineNames={ 'wy-engine':'网易云引擎','kg-engine':'酷狗引擎','qishui-engine':'汽水引擎' };
-export function engineOptions(status){const privateEngines=(status.downloadEngines||[]).map(id=>engineNames[id]?`<option value="${escape(id)}">${engineNames[id]}</option>`:'').join('');return '<option value="legacy">原下载工具</option><option value="musicdl" '+(status.musicdlAvailable?'':'disabled')+'>musicdl</option><option value="lx">洛雪引擎</option>'+privateEngines+(status.customEngines||[]).map(s=>{const off=s.healthStatus==='disabled',degraded=s.healthStatus==='degraded';return '<option value="'+escape(s.id)+'" '+((available(s)&&!off)?'':'disabled')+'>'+escape(s.name)+(off?' · 已停用':degraded?' · 降级':s.status==='ready'?'':' · '+(available(s)?'可尝试':escape(badge(s))))+'</option>';}).join('');}
+export function engineOptions(status){const platform=(status.downloadEngines||[]).filter(id=>engineNames[id]);const base=platform.length?platform.map(id=>`<option value="${escape(id)}">${engineNames[id]}</option>`).join(''):'<option value="legacy" disabled>下载引擎仅完整安装包提供</option>';return base+(status.customEngines||[]).map(s=>{const off=s.healthStatus==='disabled',degraded=s.healthStatus==='degraded';return '<option value="'+escape(s.id)+'" '+((available(s)&&!off)?'':'disabled')+'>'+escape(s.name)+(off?' · 已停用':degraded?' · 降级':s.status==='ready'?'':' · '+(available(s)?'可尝试':escape(badge(s))))+'</option>';}).join('');}
 export function sourceManagerMarkup(){return '<input type="file" hidden id="custom-source-file" accept=".js,.cjs,.json,.txt,.xml,.py" multiple><div class="custom-source-manager"><div class="custom-source-heading"><strong>已导入音源</strong><button type="button" class="secondary" data-source-refresh>刷新状态</button></div><p>初始化成功后即可选择音源，音频检测会继续运行。更换网络后可点“重新检测”。LX 音源配合对应平台搜索，MusicFree 音源也会出现在在线音乐列表。</p><p class="custom-import-progress" role="status" aria-live="polite"></p><div data-source-list></div><details><summary>支持哪些配置？</summary><p>支持 LX / MusicFree 的 JS 音源、MusicFree JSON 订阅和 TXT 地址清单，以及 MineLink JSON / XML 接口配置。文件扩展名相同也可能采用不同协议，不兼容的文件会保留识别结果与原因。Python 程序不会执行。</p></details></div>';}
 export function installSourceManager({api,toast}){
  let busy=false,lastHost,lastRows,engineKey,backgroundRefresh=false;
@@ -104,11 +104,20 @@ export function installSourceManager({api,toast}){
   finally{lock(false);}
  }
 
- function pasteLinks(){
+ async function pasteLinks(){
+  let clipboard='';
+  try{clipboard=(await window.minelinkBridge?.readClipboard?.())||(await navigator.clipboard.readText())||'';}catch{}
+  clipboard=String(clipboard).trim().slice(0,24000);
   const dialog=document.createElement('dialog');
-  dialog.className='dialog download-prompt';
+  dialog.className='dialog source-paste-dialog';
   dialog.setAttribute('aria-labelledby','source-paste-title');
-  dialog.innerHTML='<form method="dialog"><h2 id="source-paste-title">粘贴音源地址</h2><label>音源链接（每行一个）<textarea name="links" rows="5" maxlength="24000" required autofocus></textarea></label><p class="muted">可填写 JS 脚本地址或 JSON 订阅链接。</p><div class="menu-actions"><button type="button" class="secondary" data-close-source-paste>取消</button><button class="primary" type="submit" value="import">导入</button></div></form>';
+  dialog.innerHTML='<form method="dialog"><h2 id="source-paste-title">粘贴音源地址</h2><label class="source-paste-field"><span>音源链接（每行一个）</span><textarea name="links" rows="6" maxlength="24000" required placeholder="https://…/music.json 或 https://…/latest.js"></textarea></label><p class="muted">支持洛雪 LX / MusicFree 的 JS 脚本、MusicFree 订阅清单、青听 music.json 线路配置和 TXT 地址清单。</p><div class="menu-actions"><button type="button" class="secondary" data-paste-clipboard>再读一次剪贴板</button><button type="button" class="secondary" data-close-source-paste>取消</button><button class="primary" type="submit" value="import">导入</button></div></form>';
+  const area=dialog.querySelector('textarea');
+  area.value=clipboard;
+  dialog.querySelector('[data-paste-clipboard]').onclick=async()=>{
+   try{area.value=((await window.minelinkBridge?.readClipboard?.())||(await navigator.clipboard.readText())||'').trim().slice(0,24000);area.focus();area.select();}
+   catch{area.focus();}
+  };
   dialog.querySelector('[data-close-source-paste]').onclick=()=>dialog.close();
   dialog.addEventListener('close',()=>{
    const source=dialog.querySelector('textarea').value.trim();
@@ -117,6 +126,7 @@ export function installSourceManager({api,toast}){
   },{once:true});
   document.body.append(dialog);
   dialog.showModal();
+  requestAnimationFrame(()=>{area.focus();area.setSelectionRange(area.value.length,area.value.length);});
  }
 
  document.addEventListener('change',event=>{

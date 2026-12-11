@@ -1,7 +1,8 @@
 const {BrowserWindow, session} = require('electron');
 const {createHash} = require('node:crypto');
 const {qqDiscovery, qqCredentials, qqListSongs} = require('./qq-discovery.cjs');
-const {kugouDiscovery, kugouCredentials, kugouListSongs, kugouPlayback, kugouSearch} = require('./kugou-discovery.cjs');
+let kugou = null;
+try { kugou = require('./kugou-discovery.cjs'); } catch {}
 const netease=require('./netease-account.cjs');
 
 const origin = 'https://music.163.com';
@@ -18,11 +19,11 @@ const providers = {
     hosts: new Set(['y.qq.com', 'xui.ptlogin2.qq.com', 'ui.ptlogin2.qq.com', 'ptlogin2.qq.com',
       'ssl.ptlogin2.qq.com', 'graph.qq.com', 'open.weixin.qq.com', 'login.weixin.qq.com']),
     read: qqDiscovery, listSongs: qqListSongs, credentials: qqCredentials},
-  kg: {name: '酷狗音乐', login: 'https://m.kugou.com/loginReg.php?act=login',
+  ...(kugou ? {kg: {name: '酷狗音乐', login: 'https://m.kugou.com/loginReg.php?act=login',
     hosts: new Set(['m.kugou.com', 'm3ws.kugou.com', 'www.kugou.com', 'h5.kugou.com', 'loginservice.kugou.com',
       'login-user.kugou.com', 'openplat-user.kugou.com', 'reg-user.kugou.com', 'open.weixin.qq.com', 'login.weixin.qq.com',
       'graph.qq.com', 'xui.ptlogin2.qq.com', 'ptlogin2.qq.com', 'ssl.ptlogin2.qq.com']),
-    read: kugouDiscovery, listSongs: kugouListSongs, playback: kugouPlayback, search: kugouSearch, credentials: kugouCredentials},
+    read: kugou.kugouDiscovery, listSongs: kugou.kugouListSongs, playback: kugou.kugouPlayback, search: kugou.kugouSearch, credentials: kugou.kugouCredentials}} : {}),
 };
 
 function allowed(url, hosts) {
@@ -40,6 +41,7 @@ module.exports = function musicAccountDiscovery(parent) {
   const signOuts = new Map();
   return async (uid, source, action, input={}) => {
     const provider = providers[source];
+    if (!provider) throw Error('此平台账号适配器仅完整安装包提供');
     const key = source + '-' + createHash('sha256').update(uid).digest('hex').slice(0, 24);
     const profile = session.fromPartition('persist:minelink-discovery-' + key);
     if (signOuts.has(key)) await signOuts.get(key);

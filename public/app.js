@@ -18,7 +18,7 @@ import { holdFinishedLyric, lyricFallbackPhase, lyricProgress } from '/lyric-pro
 import { lyricSongDetails, playbackLyricTimeline, parseLyrics } from '/lyrics.mjs';
 import { NativeAudio } from '/native-audio.mjs';
 import {companions,indexCompanions,normalize,location as companionLocation,decodeLyrics} from '/companions.mjs';
-import {checkRoundSelection,nextQueueTrack} from '/shuffle-cycle.mjs';
+import {checkRoundSelection,nextQueueTrack,planPlayAll} from '/shuffle-cycle.mjs';
 import {createCoverSession} from '/display-art.mjs';
 import {installGlassMotion,glassTransition,nowCover,coverSnapshot,pushNavigation} from '/glass-motion.mjs';
 import {installPlaylistDrag} from '/playlist-drag.mjs';
@@ -93,7 +93,7 @@ const color = (track) => Array.from(track?.id || '0').reduce((n,c) => n + c.char
 const time = (value) => Number.isFinite(value) ? Math.floor(value / 60) + ':' + String(Math.floor(value % 60)).padStart(2, '0') : '0:00';
 const size = (bytes) => (bytes / 1048576).toFixed(1) + ' MB';
 const coverUrl=artworkUrl;
-function artContent(t,small=false){return hasArtwork(t)?`<img class="cover-image" src="${coverUrl(t,small)}" loading="lazy" decoding="async" alt="${esc(t.coverSource==='artist'?t.artist+'的照片':t.title+'的封面')}">`:icon('music');}
+function artContent(t,small=false){return hasArtwork(t)?`<img class="cover-image" src="${coverUrl(t,small)}" loading="lazy" decoding="async" alt="${esc(t.playlistCover?'歌单封面':t.coverSource==='artist'?t.artist+'的照片':t.title+'的封面')}">`:icon('music');}
 document.addEventListener('error',e=>{
   const img=e.target;
   if(!img||img.tagName!=='IMG'||!img.classList?.contains('cover-image'))return;
@@ -165,6 +165,7 @@ function decorativeCover(key,small=false,exclude){
 const playlistArtwork=new Map();
 let playlistArtworkOwner,lastPlaylistArtwork={};
 function albumCover(playlist){
+ if(!playlist?.online&&!playlist?.account&&playlist?.cover)return {id:playlist.id,cover:playlist.cover,coverSource:'playlist',playlistCover:true,video:playlist.coverVideo||''};
  if(playlist?.account){
   if(!(playlist.albumCovers?.length))return playlist.image?{cover:playlist.image,coverSource:'online'}:null;
  }else if(playlist?.online&&playlist.image){
@@ -354,15 +355,57 @@ function intro(title, subtitle, eyebrow = 'YOUR PERSONAL SOUNDTRACK') {
 function empty(title = '把喜欢的声音，留在这里。', subtitle = '导入本地音乐，或从手机传过来。原文件、原音质。', action = true) {
   return `<div class="empty-library"><div class="empty-icon">${icon('music')}</div><div><h3>${esc(title)}</h3><p>${esc(subtitle)}</p></div>${action ? '<button class="secondary" data-action="import">'+icon('plus')+'导入文件夹</button><button class="secondary" data-action="import-files">选择音乐文件</button>' : ''}</div>`;
 }
-function albumCard(track) { return `<button class="album-card" data-play="${track.id}" aria-label="播放 ${esc(track.title)}"><div class="art art-${color(track)}">${decorativeCover('recent-'+track.id,false,track)}</div><h3>${esc(track.title)}</h3><p>${esc(track.artist || '本地音乐')} · ${esc(track.ext.slice(1).toUpperCase())}</p></button>`; }
-function homeView() {
+function albumCard(track) { return `<button class="album-card" data-play="${track.id}" aria-label="播放 ${esc(track.title)}"><div class="art art-${color(track)}">${artContent(track)}</div><h3>${esc(track.title)}</h3><p>${esc(track.artist || '本地音乐')} · ${esc(track.ext.slice(1).toUpperCase())}</p></button>`; }
+function homeHeroTrack() {
   const hasAlbum=track=>hasArtwork(track)&&track.coverSource!=='artist';
- const coverTrack=hasAlbum(state.current)?state.current:state.tracks.find(hasAlbum);
-  const art=coverTrack?{...coverTrack,coverSource:coverTrack.online?'online':'album'}:null;
+  const coverTrack=hasAlbum(state.current)?state.current:state.tracks.find(hasAlbum);
+  return coverTrack?{...coverTrack,coverSource:coverTrack.online?'online':'album'}:null;
+}
+function homeView() {
+  const art=homeHeroTrack();
   const albumTitle=art?.album||art?.title||'专辑封面';
   const cover=art?'<figure class="home-hero-art"><button type="button" class="home-album-cover art" data-cover-gesture data-play="'+esc(art.id)+'" aria-label="播放 '+esc(art.title)+'">'+artContent(art,true)+'</button><figcaption>'+esc(albumTitle)+'</figcaption></figure>':'';
   const count = state.tracks.length, likes = state.tracks.filter(t=>t.favorite).length;
   return intro('此刻，只管听。','把散落在设备里的喜欢，放回同一个音乐空间。') + `<div class="home-grid"><section class="hero home-hero"><div class="home-hero-copy"><div class="eyebrow">Earloom</div><h2>音乐在这里，<br>世界慢下来。</h2><p>收藏的每一首歌，随时都能听。</p><button class="primary hero-action" data-action="${count ? 'play-all' : 'import'}">${icon(count ? 'play' : 'plus')}${count ? '播放我的音乐' : '导入音乐文件夹'}</button></div>${cover}</section><div class="feature-grid"><button class="feature" data-view="library"><div class="eyebrow">YOUR COLLECTION</div>${icon('music')}<h3>全部音乐</h3><p${count?'':' data-optional-note'}>${count ? count+' 首本地音乐' : '好音乐，值得随身携带'}</p><div class="card-sculpture">${icon('music')}</div></button><button class="feature gold" data-view="favorites"><div class="eyebrow">CLOSE TO HEART</div>${icon('heart')}<h3>偏爱这一首</h3><p${likes?'':' data-optional-note'}>${likes ? likes+' 首心动收藏' : '把心动的旋律，慢慢收藏'}</p><div class="card-sculpture">${icon('heart')}</div></button><button class="feature" data-view="downloads">${icon('down')}<h3>下载记录</h3></button><button class="feature" data-action="lyrics"><div class="eyebrow">WORDS & MELODIES</div>${icon('lyrics')}<h3>沉浸此刻</h3><p data-optional-note>让每一句歌词，都被看见</p><div class="card-sculpture">${icon('lyrics')}</div></button></div></div><div class="section-heading"><h2>${count ? '最近加入' : '你的音乐，从这里开始'}</h2><span data-optional-note>${count ? '本地保存 · 随时播放' : 'MP3 / FLAC / M4A / MORE'}</span></div>${count ? '<div class="album-grid">'+state.tracks.slice(0,5).map(albumCard).join('')+'</div>' : empty()}`;
+}
+function updateHomeHero(){
+  const figure=document.querySelector('.home-hero .home-hero-art');
+  if(!figure)return;
+  const art=homeHeroTrack();
+  if(!art){figure.remove();return;}
+  const button=figure.querySelector('.home-album-cover');
+  if(!button)return;
+  const albumTitle=art.album||art.title||'专辑封面';
+  button.dataset.play=art.id;
+  button.setAttribute('aria-label','播放 '+art.title);
+  button.className=`home-album-cover art art-${color(art)}`;
+  button.innerHTML=artContent(art,true);
+  const caption=figure.querySelector('figcaption');
+  if(caption)caption.textContent=albumTitle;
+}
+function syncTrackRowHighlight(){
+  const id=state.current?.id;
+  for(const row of document.querySelectorAll('.track-row.current')){
+    row.classList.remove('current');
+    const number=row.querySelector('.track-number > button[data-play]');
+    if(number)number.innerHTML=String(row.dataset.index||'').padStart(2,'0');
+  }
+  if(!id)return;
+  const row=document.querySelector(`.track-row[data-track-row="${CSS.escape(id)}"]`);
+  if(!row)return;
+  row.classList.add('current');
+  const number=row.querySelector('.track-number > button[data-play]');
+  if(number)number.innerHTML=icon('music');
+}
+let memoryTrimTimer=0,lastTrimmedView='';
+function scheduleMemoryTrim(delay=1400){
+  if(!window.minelinkBridge?.trimMemory)return;
+  clearTimeout(memoryTrimTimer);
+  memoryTrimTimer=setTimeout(()=>{
+    const key=`${state.view}|${state.user?.id||''}`,scene=$('#listening-scene');
+    if(key===lastTrimmedView||document.hidden||document.body.classList.contains('focus-listening')||$('#lyrics-dialog').open||(scene&&!scene.hidden))return;
+    window.minelinkBridge.trimMemory().then(released=>{if(released)lastTrimmedView=key;}).catch(()=>{});
+  },delay);
 }
 function roundSeen(){return audio.native?new Set(audio.snapshot.seen||[]):browserSeen;}
 function showRoundStatus(id,seen){return strictRound()&&id!==state.current?.id&&seen.has(id);}
@@ -386,6 +429,9 @@ window.addEventListener('minelink-preferences',()=>{
  syncRoundStatus();
 });
 let localBatch=null;
+// 曲库可能上千首，一次把全部行塞进 DOM 会明显吃内存、拖慢滚动。先渲染一部分，
+// 需要时再追加；数据本身仍在 state.tracks 里，播放、全选、排序不受影响。
+let listLimit=200,listKey='';
 function selectedLocal(){
   return localBatch?.view===state.view&&localBatch.query===$('#search').value?localBatch.ids:null;
 }
@@ -396,6 +442,7 @@ function localBatchControls(tracks,playlist){
   const disabled=picked.size?'':'disabled';
   return '<button class="secondary" data-action="local-select-all">全选歌曲</button>'+
     '<button class="secondary" data-action="local-add" '+disabled+'>批量加入（'+picked.size+'）</button>'+
+    '<button class="secondary danger" data-action="local-delete" '+disabled+'>删除（'+picked.size+'）</button>'+
     (playlist?'<button class="secondary" data-action="local-move" '+disabled+'>批量移动（'+picked.size+'）</button>':'')+
     '<button class="secondary" data-action="local-select">取消多选</button>';
 }
@@ -403,9 +450,10 @@ function syncLocalBatch(){
   const picked=selectedLocal();
   if(!picked)return;
   for(const input of $('#view-content').querySelectorAll('[data-local-track]'))input.checked=picked.has(input.value);
-  for(const button of $('#view-content').querySelectorAll('[data-action=local-add],[data-action=local-move]')){
+  for(const button of $('#view-content').querySelectorAll('[data-action=local-add],[data-action=local-move],[data-action=local-delete]')){
     button.disabled=!picked.size;
-    button.textContent=(button.dataset.action==='local-add'?'批量加入':'批量移动')+'（'+picked.size+'）';
+    const label=button.dataset.action==='local-add'?'批量加入':button.dataset.action==='local-move'?'批量移动':'删除';
+    button.textContent=label+'（'+picked.size+'）';
   }
 }
 function localTarget(move){
@@ -454,18 +502,128 @@ document.addEventListener('change',event=>{
   else picked.delete(event.target.value);
   syncLocalBatch();
 });
+// 批量模式下按住左键往下拖：经过的行连续勾选，拖到列表上下边缘时自动滚动。
+let batchDrag=null,batchRows=[],batchFrame=0,batchPoint=null,suppressBatchClick=false,batchAutoTimer=0;
+function refreshBatchRows(){batchRows=[...document.querySelectorAll('#view-content [data-local-batch-row]')];}
+function batchRowState(row,on){
+  const picked=selectedLocal(),box=row?.querySelector('[data-local-track]');
+  if(!picked||!box)return false;
+  const has=picked.has(box.value);
+  if(has===on)return false;
+  if(on)picked.add(box.value);else picked.delete(box.value);
+  box.checked=on;
+  return true;
+}
+// 以按下那一行为锚点，按当前指针位置重新划出整段选中区间；
+// 往回拖时区间外的行会恢复成拖动前的状态，和资源管理器的行为一致。
+function batchPaintRow(row){
+  if(!batchDrag||!row)return false;
+  const picked=selectedLocal();
+  const target=batchRows.indexOf(row),anchor=batchRows.indexOf(batchDrag.anchor);
+  if(!picked||target<0||anchor<0)return false;
+  const lo=Math.min(anchor,target),hi=Math.max(anchor,target);
+  let changed=false;
+  for(let i=0;i<batchRows.length;i++){
+    const box=batchRows[i].querySelector('[data-local-track]');
+    if(!box)continue;
+    const want=i>=lo&&i<=hi?batchDrag.on:batchDrag.origin.has(box.value);
+    if(want)picked.add(box.value);else picked.delete(box.value);
+    if(box.checked!==want){box.checked=want;changed=true;}
+  }
+  return changed;
+}
+function batchDragFrame(){
+  batchFrame=0;
+  if(!batchDrag||!batchPoint)return;
+  const row=document.elementFromPoint(batchPoint.x,batchPoint.y)?.closest?.('[data-local-batch-row]');
+  if(row&&batchPaintRow(row))syncLocalBatch();
+}
+function stopBatchDrag(){
+  if(!batchDrag)return;
+  batchDrag=null;batchPoint=null;clearTimeout(batchAutoTimer);batchAutoTimer=0;
+  if(batchFrame){cancelAnimationFrame(batchFrame);batchFrame=0;}
+  document.body.classList.remove('batch-dragging');
+  suppressBatchClick=true;setTimeout(()=>{suppressBatchClick=false;},250);
+}
+document.addEventListener('pointerdown',event=>{
+  if(event.pointerType==='touch'||event.button!==0||!selectedLocal())return;
+  const row=event.target.closest('[data-local-batch-row]');
+  if(!row||event.target.closest('input,[data-favorite],[data-menu]'))return;
+  const box=row.querySelector('[data-local-track]');
+  if(!box)return;
+  refreshBatchRows();
+  batchDrag={anchor:row,anchorId:box.value,on:!selectedLocal().has(box.value),origin:new Set(selectedLocal())};
+  document.body.classList.add('batch-dragging');
+  if(batchRowState(row,batchDrag.on))syncLocalBatch();
+},{capture:true});
+document.addEventListener('pointermove',event=>{
+  if(!batchDrag)return;
+  batchPoint={x:event.clientX,y:event.clientY};
+  if(!batchFrame)batchFrame=requestAnimationFrame(batchDragFrame);
+  if(batchAutoTimer)return;
+  const step=()=>{
+    batchAutoTimer=0;
+    if(!batchDrag||!batchPoint)return;
+    const edge=72,reach=Math.max(0,edge-batchPoint.y),down=Math.max(0,batchPoint.y-(window.innerHeight-edge));
+    if(!reach&&!down)return;
+    const speed=Math.min(26,Math.ceil(Math.max(reach,down)/edge*26));
+    // Electron 的外壳里真正滚动的是 main，window 本身不滚动；必须移动 main，
+    // 否则拖选到列表上下边缘时只会停在视口里，永远选不到下一批。
+    const scroller=document.querySelector('main'),useMain=Boolean(scroller&&scroller.scrollHeight>scroller.clientHeight);
+    const sy=useMain?scroller.scrollTop:window.scrollY;
+    if(useMain)scroller.scrollTop+=reach?-speed:speed;
+    else window.scrollBy(0,reach?-speed:speed);
+    const after=useMain?scroller.scrollTop:window.scrollY;
+    if(after!==sy){batchFrame=requestAnimationFrame(batchDragFrame);batchAutoTimer=setTimeout(step,16);return;}
+    // 向下拖到已渲染列表的尽头时，自动展开下一批歌曲，接着选。
+    const more=down?document.querySelector('#view-content [data-list-more]'):null;
+    if(!more)return;
+    more.click();
+    setTimeout(()=>{
+      if(!batchDrag)return;
+      refreshBatchRows();
+      const fresh=batchDrag.anchorId?document.querySelector('#view-content [data-local-track][value="'+batchDrag.anchorId+'"]')?.closest('[data-local-batch-row]'):null;
+      if(fresh)batchDrag.anchor=fresh;
+      batchFrame=requestAnimationFrame(batchDragFrame);
+      batchAutoTimer=setTimeout(step,24);
+    },120);
+  };
+  batchAutoTimer=setTimeout(step,16);
+},{passive:true});
+document.addEventListener('pointerup',stopBatchDrag,{capture:true});
+document.addEventListener('pointercancel',stopBatchDrag,{capture:true});
+window.addEventListener('blur',stopBatchDrag);
+document.addEventListener('click',event=>{
+  if(!suppressBatchClick)return;
+  suppressBatchClick=false;
+  if(event.target.closest('[data-local-batch-row]')){event.preventDefault();event.stopPropagation();}
+},true);
 function trackTableHead(picked=false){
  return `<div class="track-head" aria-hidden="true"><span class="track-head-number">${picked?'选择':'排序'}</span><span class="track-head-main"><span class="track-head-cover">封面</span><span class="track-head-meta">歌手与歌名</span></span><span class="track-head-album">专辑</span><span class="track-head-format">格式</span><span class="track-head-actions"><span>收藏</span><span>操作</span></span></div>`;
 }
 function libraryView() {
   const tracks = visibleTracks();
   const subtitle = state.view === 'favorites' ? '每一次喜欢，都值得再听一遍。' : state.view === 'library' ? '属于你的收藏，保留每一份原声。' : '把同一种心情，放进同一张歌单。';
-  let html = intro(state.view==='home'&&$('#search').value.trim()?'本地搜索结果':titleForView(),subtitle,'MADE OF YOUR FAVORITES');
-  const playlist=findPlaylist(state.view);if(playlist){const cover=albumCover(playlist);html+=`<header class="online-playlist-hero local-playlist-hero"><span class="playlist-cover art">${artContent(cover)}</span><div><span class="eyebrow">${playlist.online?'在线歌单':'我的歌单'}</span><h2>${esc(playlist.name)}</h2><p>${tracks.length} 首${playlist.online?'在线':'本地'}音乐</p></div></header>`;}
-  html += `<div class="toolbar"><button class="primary" data-action="play-all">${icon('play')}播放全部</button><button class="secondary" data-action="import">${icon('folder')}导入文件夹</button><button class="secondary" data-action="import-files">选择音乐文件</button>${state.view==='library'?'<button class="secondary" data-action="shuffle-library">一键打乱</button>':''}${!['library','favorites'].includes(state.view) ? '<button class="icon-btn" data-action="delete-playlist" aria-label="删除歌单">'+icon('trash')+'</button>' : ''}${['library','favorites'].includes(state.view)||playlist?localBatchControls(tracks,playlist):''}<span class="count">${tracks.length} 首 · ${size(tracks.reduce((n,t)=>n+t.bytes,0))}</span></div>`;
-  if (!tracks.length) return html + empty($('#search').value ? '没有找到匹配的歌曲' : state.view === 'favorites' ? '心动的歌，按一下爱心。' : '这里还没有音乐。', $('#search').value ? '试试其他歌名、歌手或专辑。' : '导入音乐后，可以收藏歌曲或将它们加入歌单。', state.view === 'library');
-  const seen=roundSeen(), picked=selectedLocal(),sortView=playlist?playlist.id:(state.view==='library'?'library':null),sortable=sortView&&!picked&&!$('#search').value.trim();
-  return html + '<div class="track-table"'+(sortable?' data-sort-playlist="'+sortView+'"':'')+'>'+trackTableHead(picked) + tracks.map((t,i) => `<div ${sortable?'data-sort-track="'+t.id+'"':''} ${picked?'data-local-batch-row':''} class="track-row ${state.current?.id === t.id ? 'current' : ''}"><div class="track-number">${picked?`<input class="batch-check" type="checkbox" data-local-track value="${t.id}" aria-label="选择 ${esc(t.title)}" ${picked.has(t.id)?'checked':''}>`:`<button class="icon-btn" ${sortable?'data-drag-handle title="按住拖动排序，也可按 Alt + ↑/↓"':''} data-play="${t.id}" aria-label="播放 ${esc(t.title)}">${state.current?.id===t.id?icon('music'):String(i+1).padStart(2,'0')}</button>`}</div><button class="track-title" ${picked?'aria-label="选择 '+esc(t.title)+'"':'data-play="'+t.id+'"'}><span class="art art-${color(t)}">${artContent(t,true)}</span><span class="meta"><strong>${esc(t.title)}</strong><small>${esc(t.artist || '未知歌手')}${t.hasLyrics ? ' · LRC' : ''} · ${t.online?(platformLabel[t.source]||'在线歌曲'):'本地歌曲'}${roundStatus(t.id,seen)}</small></span></button><span class="track-album">${esc(t.album || (t.online?'在线音乐':'本地音乐'))}</span><span class="format">${t.cueStart!=null?'CUE · ':''}${esc(t.ext.slice(1))}</span><div class="track-actions"><button class="icon-btn favorite-row ${t.favorite ? 'selected' : ''}" data-favorite="${t.id}" aria-label="${t.favorite ? '取消喜欢' : '喜欢'} ${esc(t.title)}">${icon('heart')}</button><button class="icon-btn" data-menu="${t.id}" aria-label="更多操作 ${esc(t.title)}">${icon('more')}</button></div></div>`).join('')+'</div>';
+  const playlist=findPlaylist(state.view);
+  // 在线/账号歌单是只读视图：不能在这里删除、批量移动或调整本地排序。
+  const localPlaylist=Boolean(playlist&&!playlist.online&&!playlist.account);
+  // 全部音乐/收藏：标题、操作栏和列头作为一块整体吸附，滚回去时自然回到原位。
+  const stickyHeader=!playlist&&(state.view==='library'||state.view==='favorites');
+  let html = stickyHeader ? '<div class="library-sticky">' : '';
+  html += intro(state.view==='home'&&$('#search').value.trim()?'本地搜索结果':titleForView(),subtitle,'MADE OF YOUR FAVORITES');
+  if(playlist){const cover=albumCover(playlist);const motion=document.documentElement.dataset.visualQuality!=='lowest'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;const videoCover=playlist.coverVideo&&motion?`<video class="cover-video" src="/api/playlists/${encodeURIComponent(playlist.id)}/cover?video=1&v=${encodeURIComponent(playlist.coverVideo)}"${cover?` poster="${coverUrl(cover)}"`:''} autoplay muted loop playsinline disablepictureinpicture aria-hidden="true"></video>`:'';const coverAction=localPlaylist?`<button type="button" class="secondary playlist-cover-action" data-playlist-cover="${esc(playlist.id)}">${icon('image')}${playlist.cover?(playlist.coverVideo?'更换视频封面':'更换封面'):'自定义封面'}</button>`:'';const eyebrow=playlist.online?'在线歌单':playlist.account?'账号歌单':'我的歌单',kind=playlist.online||playlist.account?'在线':'本地';html+=`<header class="online-playlist-hero local-playlist-hero"><span class="playlist-cover art">${videoCover||artContent(cover)}</span><div><span class="eyebrow">${eyebrow}</span><h2>${esc(playlist.name)}</h2><p>${tracks.length} 首${kind}音乐</p></div>${coverAction}</header>`;}
+  html += `<div class="toolbar"><button class="primary" data-action="play-all">${icon('play')}播放全部</button><button class="secondary" data-action="import">${icon('folder')}导入文件夹</button><button class="secondary" data-action="import-files">选择音乐文件</button>${state.view==='library'?'<button class="secondary" data-action="shuffle-library">一键打乱</button>':''}${localPlaylist ? '<button class="icon-btn" data-action="delete-playlist" aria-label="删除歌单">'+icon('trash')+'</button>' : ''}${['library','favorites'].includes(state.view)||localPlaylist?localBatchControls(tracks,playlist):''}<span class="count">${tracks.length} 首 · ${size(tracks.reduce((n,t)=>n+t.bytes,0))}</span></div>`;
+  if (!tracks.length) return html + (stickyHeader?'</div>':'') + empty($('#search').value ? '没有找到匹配的歌曲' : state.view === 'favorites' ? '心动的歌，按一下爱心。' : '这里还没有音乐。', $('#search').value ? '试试其他歌名、歌手或专辑。' : '导入音乐后，可以收藏歌曲或将它们加入歌单。', state.view === 'library');
+  const seen=roundSeen(), picked=selectedLocal(),sortView=localPlaylist?playlist.id:(state.view==='library'?'library':null),sortable=sortView&&!picked&&!$('#search').value.trim();
+  const key=state.view+'|'+$('#search').value.trim()+'|'+tracks.length;
+  if(key!==listKey){listKey=key;listLimit=200;}
+  const shown=tracks.slice(0,listLimit);
+  const more=tracks.length>shown.length?'<div class="list-more"><button class="secondary" data-list-more>显示更多（'+shown.length+' / '+tracks.length+'）</button></div>':'';
+  const rows=shown.map((t,i) => `<div ${sortable?'data-sort-track="'+t.id+'"':''} ${picked?'data-local-batch-row':''} data-track-row="${t.id}" data-index="${i+1}" class="track-row ${state.current?.id === t.id ? 'current' : ''}"><div class="track-number">${picked?`<input class="batch-check" type="checkbox" data-local-track value="${t.id}" aria-label="选择 ${esc(t.title)}" ${picked.has(t.id)?'checked':''}>`:`<button class="icon-btn" ${sortable?'data-drag-handle title="按住拖动排序，也可按 Alt + ↑/↓"':''} data-play="${t.id}" aria-label="播放 ${esc(t.title)}">${state.current?.id===t.id?icon('music'):String(i+1).padStart(2,'0')}</button>`}</div><button class="track-title" ${picked?'aria-label="选择 '+esc(t.title)+'"':'data-play="'+t.id+'"'}><span class="art art-${color(t)}">${artContent(t,true)}</span><span class="meta"><strong>${esc(t.title)}</strong><small>${esc(t.artist || '未知歌手')}${t.hasLyrics ? ' · LRC' : ''} · ${t.online?(platformLabel[t.source]||'在线歌曲'):'本地歌曲'}${roundStatus(t.id,seen)}</small></span></button><span class="track-album">${esc(t.album || (t.online?'在线音乐':'本地音乐'))}</span><span class="format">${t.cueStart!=null?'CUE · ':''}${esc(t.ext.slice(1))}</span><div class="track-actions"><button class="icon-btn favorite-row ${t.favorite ? 'selected' : ''}" data-favorite="${t.id}" aria-label="${t.favorite ? '取消喜欢' : '喜欢'} ${esc(t.title)}">${icon('heart')}</button><button class="icon-btn" data-menu="${t.id}" aria-label="更多操作 ${esc(t.title)}">${icon('more')}</button></div></div>`).join('');
+  if(stickyHeader){
+    return html + trackTableHead(picked) + '</div>' + '<div class="track-table after-sticky-head"'+(sortable?' data-sort-playlist="'+sortView+'"':'')+'>' + rows + '</div>' + more;
+  }
+  return html + '<div class="track-table"'+(sortable?' data-sort-playlist="'+sortView+'"':'')+'>'+trackTableHead(picked) + rows + '</div>' + more;
 }
 async function devicesView() {
   const [network, data] = await Promise.all([api('/network'),api('/devices')]);
@@ -482,7 +640,7 @@ async function settingsView() {
   ]);
   const librarySettings=libraries.libraries.length>1?`<section class="panel"><h2>本机游客音乐库</h2><p>各音乐库独立保存，切换不会合并或删除歌曲。</p><select id="local-library">${libraries.libraries.map((library,index)=>`<option value="${esc(library.id)}" ${library.id===libraries.current?'selected':''}>音乐库 ${index+1} · ${library.songs} 首</option>`).join('')}</select></section>`:'';
   const onlineSettings=`<section class="panel"><h2>在线音乐</h2><p>在线歌曲在首页展示。搜索会发送关键词至所选平台，歌曲能否播放取决于音源与音频服务器的返回结果。</p><p>下载完成后加入本地音乐库，可在搜索结果中区分。</p><button class="secondary" data-online-folder>选择下载文件夹</button><p class="online-folder">${esc(onlineStatus.folder)}</p><label><input id="ask-download" type="checkbox" ${onlineStatus.askDownload?'checked':''}> 每次下载前选择文件夹</label><p>未完成的下载文件暂存在下方目录，任务完成或失败后自动清理。</p><button class="secondary" data-online-cache-folder>选择下载缓存文件夹</button><p class="download-cache-folder">${esc(onlineStatus.cacheFolder)}</p></section>`;
-  return onlineSettings + librarySettings + `<section class="panel"><div class="eyebrow">FOREGROUND / BACKGROUND</div><h2>立体交互与后台播放</h2><div class="settings-row"><div><strong>${mobile?'手机轻量界面':'立体交互'}</strong><p>${mobile?'手机不启用立体效果，保留播放、歌词与音乐库。':'卡片随鼠标轻倾、封面透视、立体按钮和滚动歌词舞台。偏好自动记住。'}</p></div><button class="switch" id="effects-toggle" role="switch" aria-label="立体交互" aria-checked="${state.effects}" ${mobile?'disabled':''}></button></div><div class="settings-row"><div><strong>最小化 / 关闭窗口</strong><p>${stats.native?'收起到托盘后释放视觉界面、保留音频；返回时恢复当前画面。关闭时按你的选择询问、后台播放或完全退出。双击托盘图标或再次启动即可恢复。':'当前通过普通浏览器播放；完全关闭页面会停止声音。请用 Windows 版 Earloom.exe 启动，启用独立后台播放。'}</p></div><select data-pref="visual.minimized" aria-label="最小化后性能模式"><option value="auto">自动节能（默认）</option><option value="normal">正常模式</option><option value="high">高性能模式</option><option value="lowest">最低占用模式</option></select></div><div class="settings-row"><div><strong>窗口仍开着，但切到其他软件</strong><p>切到其他应用时轻度降低动画刷新，保留画面和音乐；切回恢复完整效果。点最小化后深度释放视觉内容，任务栏窗口保留，音乐继续。</p></div><select data-pref="visual.inactive" aria-label="切到其他软件的性能模式"><option value="auto">自动节能（默认）</option><option value="normal">正常模式</option><option value="high">高性能模式</option><option value="lowest">最低占用模式</option></select></div></section>${settingsMemory(stats)}<section class="panel"><h2>本地歌词校准</h2><p>本地校准可从歌词舞台或专注聆听手动运行。返回普通播放会停止未完成任务，已完成的校准结果会保留；音乐不会上传。</p><button class="secondary" data-action="analyse-current">重新检查当前歌曲</button><button class="secondary" data-action="stop-analysis">停止当前校准</button><output id="analysis-status">${esc(state.analysisStatus||'等待播放歌曲')}</output></section><section class="panel"><h2>专注聆听</h2><p>点击播放页「专注聆听」进入柔光点阵与逐字歌词，Esc 返回封面。普通播放页会直接显示歌词，不会自动切换模式。</p><select id="focus-preference"><option value="on">音乐律动与文字光晕</option><option value="off">轻量静态背景</option></select></section><section class="panel"><h2>关闭窗口时</h2><p>后台播放会继续，完全退出会停止音乐。</p><select id="close-preference"><option value="ask">每次询问</option><option value="background">收起到托盘，继续播放</option><option value="quit">完全退出程序</option></select></section><section class="panel"><h2>缓存管理</h2><p>清理界面图片、脚本和绘图缓存。保留账号登录、歌曲文件、歌词、封面、歌单、收藏与播放记录。</p><button class="secondary" data-action="clear-cache" ${!nativeWindowBridge?'disabled':''}>一键清除缓存</button></section><section class="panel"><h2>退出与恢复</h2><p>最小化后释放视觉界面，音乐继续；右上角 × 默认询问关闭方式，可以记住选择，也可在上方重新修改。正在导入文件时请先等待完成再收起。</p>${audio.native?'<button class="secondary" id="background-settings">'+icon('down')+'收起界面，继续播放</button>':''}</section><section class="panel"><h2>关于当前版本</h2><p>Earloom 1.1.0 · Windows 统一桌面程序，服务、音频和界面由 Earloom.exe 管理。手机仍为轻量浏览器传输页，独立安装包和自动双向同步尚未完成。</p><p>QQ 授权、邮箱验证与找回、更多平台的歌词、在线歌手照片与完整 3D 场景仍待开发。本版立体感主要通过轻量透视与变换实现，并不包含 Mineradio 的全部视觉功能。</p><div class="settings-row"><div><strong>反馈与更新</strong><p>报错时请附上 error_log.txt 最后 20 行；程序目录下可直接打开该文件夹。</p></div><div class="about-actions"><button class="secondary" data-action="about-update">检查更新</button><button class="secondary" data-action="about-issue">问题反馈</button><button class="secondary" data-action="about-repo">开源仓库</button><button class="secondary" data-action="about-log">打开日志目录</button></div></div></section>`;
+  return onlineSettings + librarySettings + `<section class="panel"><div class="eyebrow">FOREGROUND / BACKGROUND</div><h2>立体交互与后台播放</h2><div class="settings-row"><div><strong>${mobile?'手机轻量界面':'立体交互'}</strong><p>${mobile?'手机不启用立体效果，保留播放、歌词与音乐库。':'卡片随鼠标轻倾、封面透视、立体按钮和滚动歌词舞台。偏好自动记住。'}</p></div><button class="switch" id="effects-toggle" role="switch" aria-label="立体交互" aria-checked="${state.effects}" ${mobile?'disabled':''}></button></div><div class="settings-row"><div><strong>最小化 / 关闭窗口</strong><p>${stats.native?'收起到托盘后释放视觉界面、保留音频；返回时恢复当前画面。关闭时按你的选择询问、后台播放或完全退出。双击托盘图标或再次启动即可恢复。':'当前通过普通浏览器播放；完全关闭页面会停止声音。请用 Windows 版 Earloom.exe 启动，启用独立后台播放。'}</p></div><select data-pref="visual.minimized" aria-label="最小化后性能模式"><option value="auto">自动节能（默认）</option><option value="normal">正常模式</option><option value="high">高性能模式</option><option value="lowest">最低占用模式</option></select></div><div class="settings-row"><div><strong>窗口仍开着，但切到其他软件</strong><p>切到其他应用时轻度降低动画刷新，保留画面和音乐；切回恢复完整效果。点最小化后深度释放视觉内容，任务栏窗口保留，音乐继续。</p></div><select data-pref="visual.inactive" aria-label="切到其他软件的性能模式"><option value="auto">自动节能（默认）</option><option value="normal">正常模式</option><option value="high">高性能模式</option><option value="lowest">最低占用模式</option></select></div></section>${settingsMemory(stats)}<section class="panel"><h2>本地歌词校准</h2><p>本地校准可从歌词舞台或专注聆听手动运行。返回普通播放会停止未完成任务，已完成的校准结果会保留；音乐不会上传。</p><button class="secondary" data-action="analyse-current">重新检查当前歌曲</button><button class="secondary" data-action="stop-analysis">停止当前校准</button><output id="analysis-status">${esc(state.analysisStatus||'等待播放歌曲')}</output></section><section class="panel"><h2>专注聆听</h2><p>点击播放页「专注聆听」进入柔光点阵与逐字歌词，Esc 返回封面。普通播放页会直接显示歌词，不会自动切换模式。</p><select id="focus-preference"><option value="on">音乐律动与文字光晕</option><option value="off">轻量静态背景</option></select></section><section class="panel"><h2>关闭窗口时</h2><p>后台播放会继续，完全退出会停止音乐。</p><select id="close-preference"><option value="ask">每次询问</option><option value="background">收起到托盘，继续播放</option><option value="quit">完全退出程序</option></select></section><section class="panel"><h2>缓存管理</h2><p>清理界面图片、脚本和绘图缓存。保留账号登录、歌曲文件、歌词、封面、歌单、收藏与播放记录。</p><button class="secondary" data-action="clear-cache" ${!nativeWindowBridge?'disabled':''}>一键清除缓存</button></section><section class="panel"><h2>退出与恢复</h2><p>最小化后释放视觉界面，音乐继续；右上角 × 默认询问关闭方式，可以记住选择，也可在上方重新修改。正在导入文件时请先等待完成再收起。</p>${audio.native?'<button class="secondary" id="background-settings">'+icon('down')+'收起界面，继续播放</button>':''}</section><section class="panel"><h2>关于当前版本</h2><p>Earloom 1.1.1 · Windows 统一桌面程序，服务、音频和界面由 Earloom.exe 管理。手机仍为轻量浏览器传输页，独立安装包和自动双向同步尚未完成。</p><p>QQ 授权、邮箱验证与找回、更多平台的歌词、在线歌手照片与完整 3D 场景仍待开发。本版立体感主要通过轻量透视与变换实现，并不包含 Mineradio 的全部视觉功能。</p><div class="settings-row"><div><strong>反馈与更新</strong><p>报错时请附上 error_log.txt 最后 20 行；程序目录下可直接打开该文件夹。</p></div><div class="about-actions"><button class="secondary" data-action="about-update">检查更新</button><button class="secondary" data-action="about-issue">问题反馈</button><button class="secondary" data-action="about-repo">开源仓库</button><button class="secondary" data-action="about-log">打开日志目录</button></div></div></section>`;
 }
 function settingsMemory(stats){
   return `<section class="panel" data-settings-memory data-pref-section="visual"><div class="section-heading"><h2>本应用内存</h2><button class="icon-btn" data-action="refresh-settings-memory" aria-label="刷新内存统计">${icon('refresh')}</button></div><div class="performance-cards"><div class="performance-card"><strong>${stats.serviceMB} MB</strong><span>主程序与音乐库</span></div><div class="performance-card"><strong>${stats.audioMB} MB</strong><span>应用内音频播放</span></div><div class="performance-card"><strong>${stats.interfaceMB} MB</strong><span>界面与辅助 · ${stats.uiProcesses} 个进程</span></div></div><p>当前全部进程工作集合计约 <b>${stats.totalMB} MB</b>，占物理内存 <b>${stats.ramPercent}%</b>（本机共 ${stats.ramTotalMB} MB）。${esc(stats.note)}。统计为按需采样，界面进程数据最多延迟数秒。</p><p class="performance-note">这是当前机器、当前内容的测量，不是固定上限。尚未在大型游戏负载下验收，也未与酷狗或网易云进行同条件比较。</p></section>`;
@@ -554,6 +712,48 @@ settingsDialog.addEventListener('close',()=>{if(!settingsDialog.open)clearSettin
 const navigationHistory=createNavigationHistory();let navigatingBack=false,navigationVersion=0,discoveryBoundary=0,searchOrigin=null,searchJourney=false;
 function navigationSnapshot(){return{view:state.view,discoveryBoundary,query:$('#search').value,scroll:document.querySelector('main').scrollTop,windowScroll:window.scrollY,settingsTab:mobile?document.querySelector('[data-pref-tab][aria-selected="true"]')?.dataset.prefTab:undefined,discovery:discovery.snapshot()};}
 let renderVersion = 0;
+let libraryStickyFrame = 0;
+function syncLibrarySticky(){
+  const header=document.querySelector('.library-sticky');
+  if(!header)return;
+  const main=document.querySelector('main');
+  const pinned=main&&header.getBoundingClientRect().top<=main.getBoundingClientRect().top+1;
+  header.classList.toggle('is-stuck',pinned);
+  // 吸附时歌曲行的顶部先做一段渐变消失，再用列头下方的背景模糊带衔接；
+  // 不再用一条硬裁切线把行内容直接切掉，也不会铺新底色。
+  const table=header.nextElementSibling;
+  if(table?.classList.contains('track-table')){
+    const head=header.querySelector('.track-head');
+    const headHeight=head?Math.round(head.getBoundingClientRect().height):0;
+    const hidden=pinned?Math.max(0,Math.round(header.getBoundingClientRect().bottom-headHeight-table.getBoundingClientRect().top)):0;
+    if(hidden>1){
+      const fadeEnd=hidden+Math.max(18,headHeight);
+      const fade=`linear-gradient(to bottom,transparent ${hidden}px,rgba(0,0,0,.28) ${hidden+Math.max(6,Math.round(headHeight*.34))}px,rgba(0,0,0,.72) ${hidden+Math.max(12,Math.round(headHeight*.7))}px,#000 ${fadeEnd}px)`;
+      table.style.clipPath=`inset(${hidden}px 0 0 0)`;
+      table.style.maskImage=fade;table.style.webkitMaskImage=fade;
+    }else{
+      table.style.clipPath='';table.style.maskImage='';table.style.webkitMaskImage='';
+    }
+  }
+}
+const appScroller=document.querySelector('main');
+appScroller?.addEventListener('scroll',()=>{
+  if(libraryStickyFrame)return;
+  libraryStickyFrame=requestAnimationFrame(()=>{libraryStickyFrame=0;syncLibrarySticky();});
+},{passive:true});
+function stopCoverVideos(){
+  for(const video of document.querySelectorAll('video.cover-video')){
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+  }
+}
+document.addEventListener('visibilitychange',()=>{
+  for(const video of document.querySelectorAll('video.cover-video')){
+    if(document.hidden)video.pause();
+    else video.play().catch(()=>{});
+  }
+});
 async function render({waitDiscovery=false}={}) {
   const version = ++renderVersion;downloads.stop();
   $('#breadcrumb').textContent = titleForView();
@@ -567,9 +767,10 @@ async function render({waitDiscovery=false}={}) {
   if (version !== renderVersion) return;
   discovery.stop();document.body.dataset.mainView=state.view;
   const viewContent=$('#view-content');
-  if(state.view==='settings')await mountSettings(viewContent,html);
+  if(state.view==='settings'){stopCoverVideos();await mountSettings(viewContent,html);}
   else{
     preferences.unmount(viewContent);
+    stopCoverVideos();
     viewContent.innerHTML=html;
   }
   if(version!==renderVersion)return;
@@ -585,6 +786,9 @@ async function render({waitDiscovery=false}={}) {
     mode.dataset.modeCycle='';mode.dataset.action='cycle-mode';toolbar.firstElementChild.after(mode);
   }
   updateModeUI();if(state.view==='home'){const task=discovery.mount($('#search').value.trim());if(waitDiscovery)await task;}
+  refreshBatchRows();
+  requestAnimationFrame(syncLibrarySticky);
+  scheduleMemoryTrim();
 }
 async function navigate(view,{record=true,restore,source}={}) {
   if(view==='settings'&&!mobile)return openSettings();
@@ -641,6 +845,8 @@ function updateNow() {
   }
   updateStageAnalysis();
   updateListeningScene();
+  updateHomeHero();
+  syncTrackRowHighlight();
 }
 function updateListeningScene(){
   if($('#listening-scene').hidden)return;
@@ -712,7 +918,7 @@ function updatePlay() {
   document.body.classList.toggle('playing',playing);
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
 }
-async function playId(id, queue, {showScene=false,restart=false,fromQueue=false}={}) {
+async function playId(id, queue, {showScene=false,restart=false,fromQueue=false,skipRound=false,resetRound=false}={}) {
   const track = state.tracks.find(t=>t.id === id)||remoteTracks.get(id); if (!track) return;
   let selection=queue?.length?queue:state.queue.includes(id)?state.queue:visibleTracks().map(t=>t.id);
   if(!selection.includes(id))selection=state.tracks.map(t=>t.id);
@@ -720,7 +926,7 @@ async function playId(id, queue, {showScene=false,restart=false,fromQueue=false}
     checkRoundSelection([...state.queue,...selection].filter(key=>state.tracks.some(t=>t.id===key)||remoteTracks.has(key)),browserSeen,id);
   if (state.current?.id === id&&!restart) return togglePlay();
   if(audio.native){
-    const fresh=await audio.command({action:'load',trackId:id,queue:selection.slice(0,2000),shuffle:state.shuffle,repeat:state.repeat,volume:audio.muted?0:audio.volume});
+    const fresh=await audio.command({action:'load',trackId:id,queue:selection.slice(0,2000),shuffle:state.shuffle,repeat:state.repeat,volume:audio.muted?0:audio.volume,skipRoundCheck:skipRound,resetRound});
     audio.consume(fresh);
     if(showScene&&!$('#lyrics-dialog').open)openListeningScene();
     return;
@@ -736,7 +942,7 @@ async function playId(id, queue, {showScene=false,restart=false,fromQueue=false}
   const lyrics = await api(track.online?'/online/tracks/'+id+'/lyrics':localLyricEndpoint(id)).catch(()=>({lyrics:''}));
   if (state.current?.id === id) { watchRecognition(id,track.online,lyrics.recognition);applyTrackLyrics(lyrics,track.online); renderLyrics(); }
   await promise; renderQueue();
-  if (!['devices','settings','downloads'].includes(state.view)) await render();
+  syncTrackRowHighlight();updateHomeHero();
 }
 function localLyricEndpoint(id){
   const preserve=Number(localStorage.getItem('minelink-lyric-offset-'+id)||0)!==0;
@@ -858,29 +1064,19 @@ function trackMenu(id) {
 const queueDrawer=$('#queue-drawer');
 const roamingQueueScroll=queueDrawer.querySelector('.queue-scroll');
 const queueScrollElements=[queueDrawer,roamingQueueScroll];
-const isScrollable=el=>{const style=getComputedStyle(el);return /(auto|scroll)/.test(style.overflowY)&&el.scrollHeight>el.clientHeight+2;};
-const queueScroller=()=>queueScrollElements.find(isScrollable)||queueDrawer;
+const queueScroller=()=>roamingQueueScroll||queueDrawer;
 let queueScroll=0;
-let queueAutoScrollId=null;
 let queueLocatePending=false;
 let queueLocating=false;
 let queueCurrentId=null;
-function locateQueueItem(scroller,item){
-  if(!scroller||!item)return;
-  const center=()=>{
-    const itemRect=item.getBoundingClientRect(),scrollerRect=scroller.getBoundingClientRect();
-    const delta=itemRect.top-scrollerRect.top-(scroller.clientHeight-itemRect.height)/2;
-    const max=Math.max(0,scroller.scrollHeight-scroller.clientHeight);
-    const next=Math.max(0,Math.min(scroller.scrollTop+delta,max));
-    if(Math.abs(next-scroller.scrollTop)>1)scroller.scrollTop=next;
-    return scroller.scrollTop;
-  };
-  queueLocating=true;
-  queueScroll=center();
-  const refine=()=>{if(queueLocating)queueScroll=center();};
-  requestAnimationFrame(refine);
-  setTimeout(()=>{refine();queueLocating=false;},160);
-}
+// 播放队列可能上千首，DOM 里始终只保留可视位置附近的一百首。
+// 上下用等高占位撑住总高度，滚动时窗口跟着可视行逐段滑动，列表不会整段跳走。
+let queueWindowStart=0;
+const queueWindowSize=100;
+const queueRowHeight=64;
+const queueVirtualStep=1;
+let queueWindowKey='';
+let queueVirtualFrame=0;
 for(const scroller of queueScrollElements)scroller.addEventListener('scroll',()=>{
   if(!queueDrawer.hidden&&scroller===queueScroller()&&!document.body.classList.contains('focus-listening')&&!queueLocating)queueScroll=scroller.scrollTop;
 },{passive:true});
@@ -898,38 +1094,105 @@ document.addEventListener('minelink-focus-mode',event=>{
   if(event.detail.active)renderQueue();
   else requestAnimationFrame(renderQueue);
 });
+function queueTracks(){
+  const ids = state.queue.length ? state.queue : state.tracks.map(t=>t.id);
+  const localTracks=new Map(state.tracks.map(track=>[track.id,track]));
+  return ids.map(id=>localTracks.get(id)||remoteTracks.get(id)).filter(Boolean);
+}
 function renderQueue() {
   updateModeUI();
   if(document.body.classList.contains('focus-listening'))document.dispatchEvent(new Event('minelink-focus-queue-change'));
   const list=$('#queue-list');
   if(queueDrawer.hidden||document.body.classList.contains('focus-listening')){
     if(list.firstChild)list.replaceChildren();
+    const pager=$('#queue-pager');if(pager)pager.hidden=true;
     return;
   }
-  const ids = state.queue.length ? state.queue : state.tracks.map(t=>t.id);
-  const localTracks=new Map(state.tracks.map(track=>[track.id,track]));
-  const tracks = ids.map(id=>localTracks.get(id)||remoteTracks.get(id)).filter(Boolean);
+  const scroller=queueScroller();
+  const keepTop=scroller?scroller.scrollTop:0;
+  const tracks = queueTracks();
   $('#queue-count').textContent = tracks.length;
   const seen=roundSeen();
   const currentId=state.current?.id||null;
   const missing=Boolean(currentId&&!tracks.some(t=>t.id===currentId));
   const currentChanged=currentId!==queueCurrentId;
-  if(currentChanged&&currentId&&!missing)queueLocatePending=true;
   queueCurrentId=currentId;
-  $('#queue-list').innerHTML = (missing?'<p class="queue-current-missing" role="status">当前播放的「'+esc(state.current.title)+'」不在这份播放列表里，未能定位到队列中的位置</p>':'')+(tracks.length ? tracks.map((t,i)=>`<div class="queue-item ${currentId === t.id ? 'current' : ''}" data-queue-item="${t.id}" ${currentId===t.id?'aria-current="true"':''}><span class="queue-index">${String(i+1).padStart(2,'0')}</span><button type="button" class="queue-main" data-play="${t.id}" aria-label="播放 ${esc(t.title)}"><span class="queue-art art art-${color(t)}">${artContent(t,true)}</span><span class="queue-meta"><strong>${esc(t.title)}</strong><small>${esc(t.artist || '本地音乐')}${roundStatus(t.id,seen)}${currentId===t.id?'<span class="queue-now">正在播放</span>':''}</small><em class="queue-album">${esc(t.album || (t.online?'在线音乐':'本地音乐'))}</em></span></button><button type="button" class="queue-favorite ${t.favorite ? 'selected' : ''}" ${t.online?`data-online-like="${t.id}" aria-pressed="${Boolean(t.favorite)}"`:`data-favorite="${t.id}"`} aria-label="${t.favorite ? '取消喜欢' : '喜欢'} ${esc(t.title)}">${icon('heart')}</button><span class="queue-remove" data-queue-remove="${t.id}" role="button" tabindex="0" aria-label="从队列移除 ${esc(t.title)}">${icon('close')}</span></div>`).join('') : '<p class="plain-note">还没有音乐，导入后就可以开始播放。</p>');
-  const scroller=queueScroller();
-  const currentItem=list.querySelector('.queue-item.current');
-  if(missing){
-    if(queueLocatePending){scroller.scrollTop=0;queueScroll=0;}
+  const key=state.queue.length?state.queue.length+'|'+state.queue[0]+'|'+state.queue[state.queue.length-1]:'local|'+state.tracks.length;
+  if(key!==queueWindowKey){queueWindowKey=key;queueWindowStart=0;}
+  const total=tracks.length;
+  const maxStart=Math.max(0,total-queueWindowSize);
+  const currentIndex=currentId?tracks.findIndex(t=>t.id===currentId):-1;
+  let locateTop=null;
+  const centerCurrent=()=>{
+    const viewport=Math.max(queueRowHeight,scroller?.clientHeight||queueDrawer.clientHeight||600);
+    const maxTop=Math.max(0,total*queueRowHeight-viewport);
+    locateTop=Math.min(maxTop,Math.max(0,currentIndex*queueRowHeight-(viewport-queueRowHeight)/2));
+    queueWindowStart=Math.min(maxStart,Math.max(0,Math.floor(locateTop/queueRowHeight)));
+  };
+  if(queueLocatePending&&currentIndex>=0){
+    centerCurrent();
     queueLocatePending=false;
-  }else if(currentItem&&queueLocatePending){
-    queueAutoScrollId=currentItem.dataset.queueItem;
-    queueLocatePending=false;
-    locateQueueItem(scroller,currentItem);
-  }else if(scroller.scrollTop!==queueScroll){
-    scroller.scrollTop=queueScroll;
+  }
+  // 无论队列怎么变，先保证窗口覆盖当前滚动位置，避免视口落在占位空白里。
+  if(locateTop===null){
+    const topIndex=Math.floor(keepTop/queueRowHeight);
+    if(topIndex<queueWindowStart||topIndex>=queueWindowStart+queueWindowSize){
+      queueWindowStart=Math.min(maxStart,Math.max(0,topIndex));
+    }
+  }
+  // 顺序播到窗口下一条时只滑一行；随机跳到远处时才把当前歌带回视野。
+  let followScroll=0;
+  if(locateTop===null&&currentChanged&&currentIndex>=0&&!missing){
+    const end=queueWindowStart+queueWindowSize-1;
+    if(currentIndex===end+1&&queueWindowStart<maxStart){
+      queueWindowStart+=1;followScroll=queueRowHeight;
+    }else if(currentIndex===queueWindowStart-1&&queueWindowStart>0){
+      queueWindowStart-=1;followScroll=-queueRowHeight;
+    }else if(currentIndex<queueWindowStart||currentIndex>end){
+      centerCurrent();
+    }
+  }
+  queueWindowStart=Math.min(Math.max(0,queueWindowStart),maxStart);
+  const start=queueWindowStart,pageTracks=tracks.slice(start,start+queueWindowSize);
+  const indicator=total>queueWindowSize?`<span>第 ${start+1}–${start+pageTracks.length} 首 · 共 ${total} 首</span>`:'';
+  const pagerHost=$('#queue-pager');pagerHost.hidden=!indicator;pagerHost.innerHTML=indicator;
+  const topSpace=start*queueRowHeight;
+  const bottomSpace=Math.max(0,(total-start-pageTracks.length)*queueRowHeight);
+  list.innerHTML = (missing?'<p class="queue-current-missing" role="status">当前播放的「'+esc(state.current.title)+'」不在这份播放列表里，未能定位到队列中的位置</p>':'')
+    +'<div class="queue-spacer" aria-hidden="true"></div>'
+    +(pageTracks.length ? pageTracks.map((t,i)=>`<div class="queue-item ${currentId === t.id ? 'current' : ''}" data-queue-item="${t.id}" ${currentId===t.id?'aria-current="true"':''}><span class="queue-index">${String(start+i+1).padStart(2,'0')}</span><button type="button" class="queue-main" data-play="${t.id}" aria-label="播放 ${esc(t.title)}"><span class="queue-art art art-${color(t)}">${artContent(t,true)}</span><span class="queue-meta"><strong>${esc(t.title)}</strong><small>${esc(t.artist || '本地音乐')}${roundStatus(t.id,seen)}${currentId===t.id?'<span class="queue-now">正在播放</span>':''}</small><em class="queue-album">${esc(t.album || (t.online?'在线音乐':'本地音乐'))}</em></span></button><button type="button" class="queue-favorite ${t.favorite ? 'selected' : ''}" ${t.online?`data-online-like="${t.id}" aria-pressed="${Boolean(t.favorite)}"`:`data-favorite="${t.id}"`} aria-label="${t.favorite ? '取消喜欢' : '喜欢'} ${esc(t.title)}">${icon('heart')}</button><span class="queue-remove" data-queue-remove="${t.id}" role="button" tabindex="0" aria-label="从队列移除 ${esc(t.title)}">${icon('close')}</span></div>`).join('') : '<p class="plain-note">还没有音乐，导入后就可以开始播放。</p>')
+    +'<div class="queue-spacer" aria-hidden="true"></div>';
+  // CSP 禁止内联 style 属性，占位高度改用 CSSOM 写入。
+  const spacers=list.querySelectorAll('.queue-spacer');
+  if(spacers[0])spacers[0].style.height=topSpace+'px';
+  if(spacers[1])spacers[1].style.height=bottomSpace+'px';
+  if(locateTop!=null&&scroller){
+    queueLocating=true;
+    scroller.scrollTop=locateTop;
+    queueScroll=scroller.scrollTop;
+    requestAnimationFrame(()=>{scroller.scrollTop=locateTop;queueScroll=scroller.scrollTop;queueLocating=false;});
+  }else if(scroller){
+    scroller.scrollTop=keepTop+followScroll;
+    queueScroll=scroller.scrollTop;
   }
 }
+for(const scroller of queueScrollElements)scroller.addEventListener('scroll',()=>{
+  if(queueDrawer.hidden||document.body.classList.contains('focus-listening')||queueLocating||queueVirtualFrame)return;
+  const active=queueScroller();if(scroller!==active)return;
+  queueVirtualFrame=requestAnimationFrame(()=>{
+    queueVirtualFrame=0;
+    if(queueDrawer.hidden||document.body.classList.contains('focus-listening'))return;
+    const activeScroller=queueScroller();if(!activeScroller)return;
+    const total=queueTracks().length;
+    if(total<=queueWindowSize)return;
+    const maxStart=Math.max(0,total-queueWindowSize);
+    const first=Math.floor(activeScroller.scrollTop/queueRowHeight);
+    const visibleRows=Math.ceil(activeScroller.clientHeight/queueRowHeight)||9;
+    let next=Math.min(maxStart,Math.floor(first/queueVirtualStep)*queueVirtualStep);
+    if(first+visibleRows>=total)next=maxStart;
+    if(next!==queueWindowStart){queueWindowStart=next;renderQueue();}
+  });
+},{passive:true});
 let recognitionWatch=0;
 function recognitionMessage(value){return value?.state==='queued'?'等待本机识别文字…':value?.state==='running'?(value.phase==='fetching'?'正在准备音频…':'正在本机识别文字 '+Math.round((value.progress||0)*100)+'%'):(value?.state==='error'?value.error:value?.state==='cancelled'?'文字识别已停止':value?.source||'');}
 function updateRecognition(value){state.recognition=value;const message=recognitionMessage(value)+(value?.source&&value.state!=='ready'?' · '+value.source:''),active=['queued','running'].includes(value?.state);$('#recognition-controls').hidden=!message;$('#recognition-note').textContent=message;$('#stop-recognition').hidden=!active;$('#retry-recognition').hidden=!(['error','cancelled'].includes(value?.state)||(value?.state==='ready'&&value.source));}
@@ -1122,12 +1385,13 @@ async function uploadFiles(files) {
   if (!music.length && !lyrics.length) return toast('请选择支持的音频文件或 LRC 歌词');
   state.uploading = true; $('#transfer').hidden = false;
   let imported=0,duplicate=0,failed=0,lyricCount=0,coverCount=0,portraitCount=0;
+  const similarGroups=[],similarKeys=new Set();
   const uploaded=[],issues=[],usedLyrics=new Set(),imageCache=new Map(),artistsDone=new Set();
   try {
     for (let i=0;i<music.length;i++) {
       const file = music[i]; $('#transfer-name').textContent = file.name; $('#transfer-progress').value = 0;
       $('#transfer-detail').textContent = `正在传输 ${i+1} / ${music.length} · ${size(file.size)}`;
-      try { const result = await uploadOne(file,p=>$('#transfer-progress').value=p); result.duplicate ? duplicate++ : imported++;uploaded.push({file,id:result.id}); }
+      try { const result = await uploadOne(file,p=>$('#transfer-progress').value=p); result.duplicate ? duplicate++ : imported++;uploaded.push({file,id:result.id});for(const group of result.similar||[])if(!similarKeys.has(group.key)){similarKeys.add(group.key);similarGroups.push(group);} }
       catch(e) { failed++;issues.push(file.name+'：'+e.message); }
     }
     await refresh();
@@ -1147,20 +1411,78 @@ async function uploadFiles(files) {
     for(const file of lyrics)if(!usedLyrics.has(file))issues.push(companionLocation(file).path+'：未找到唯一对应的歌曲，请通过歌曲菜单手动选择');
     await refresh();
     renderQueue();
-    simple('音乐已经整理好了。',`<p class="muted">新加入 ${imported} 首 · 已有 ${duplicate} 首<br>配对歌词 ${lyricCount} 份 · 文件夹封面 ${coverCount} 首 · 歌手照片 ${portraitCount} 位</p><p class="plain-note">内嵌歌词和封面会自动读取，不计入文件夹配对数量。没有图片的歌曲可以通过歌曲菜单设置封面或歌手照片。</p>${issues.length?'<details class="import-issues"><summary>查看 '+issues.length+' 项待处理信息'+(failed?'（含 '+failed+' 项失败）':'')+'</summary><ul>'+issues.slice(0,80).map(text=>'<li>'+esc(text)+'</li>').join('')+'</ul></details>':''}<button class="primary full-width" data-close="simple-dialog">完成</button>`);
+    pendingDuplicates=similarGroups;
+    simple('音乐已经整理好了。',`<p class="muted">新加入 ${imported} 首 · 已有 ${duplicate} 首<br>配对歌词 ${lyricCount} 份 · 文件夹封面 ${coverCount} 首 · 歌手照片 ${portraitCount} 位</p><p class="plain-note">内嵌歌词和封面会自动读取，不计入文件夹配对数量。没有图片的歌曲可以通过歌曲菜单设置封面或歌手照片。</p>${similarGroups.length?'<p class="plain-note">其中有 '+similarGroups.length+' 组与库里已有歌曲是同一首歌的不同版本或格式，可以逐组决定保留哪一份。</p><button class="secondary full-width" data-review-duplicates>'+icon('music')+'整理 '+similarGroups.length+' 组疑似重复的歌曲</button>':''}${issues.length?'<details class="import-issues"><summary>查看 '+issues.length+' 项待处理信息'+(failed?'（含 '+failed+' 项失败）':'')+'</summary><ul>'+issues.slice(0,80).map(text=>'<li>'+esc(text)+'</li>').join('')+'</ul></details>':''}<button class="primary full-width" data-close="simple-dialog">完成</button>`);
   } finally { state.uploading = false; $('#transfer').hidden = true; $('#music-input').value = '';$('#folder-input').value=''; }
 }
 async function uploadCover(id,file,scope='song',cache=new Map()){
-  if(cache.has(file)){const cover=cache.get(file);await api('/tracks/'+id,{method:'PATCH',body:JSON.stringify({coverReference:cover,scope})});return cover;}
-  if(file.size>8*1024*1024)throw new Error('图片不能超过 8 MB');
-  const response=await fetch('/api/tracks/'+id+'/cover?scope='+scope,{method:'POST',body:file});const data=await response.json();if(!response.ok)throw new Error(data.error||'图片导入失败');cache.set(file,data.cover);return data.cover;
+  if(cache.has(file)&&scope!=='playlist'){const cover=cache.get(file);await api('/tracks/'+id,{method:'PATCH',body:JSON.stringify({coverReference:cover,scope})});return cover;}
+  const video=file.type?file.type.startsWith('video/'):/\.(mp4|webm|mov|m4v)$/i.test(file.name||'');
+  if(scope!=='playlist'&&video)throw new Error('歌曲封面只支持图片，视频封面仅用于歌单');
+  if(file.size>(video?64:32)*1024*1024)throw new Error(video?'视频不能超过 64 MB':'图片不能超过 32 MB');
+  const endpoint=scope==='playlist'?'/playlists/'+id+'/cover':'/tracks/'+id+'/cover?scope='+scope;
+  const response=await fetch('/api'+endpoint,{method:'POST',body:file});const data=await response.json();if(!response.ok)throw new Error(data.error||'封面导入失败');cache.set(file,data.cover);return data.cover;
 }
-function importDialog(){simple('把整个音乐文件夹带进来。','<p class="muted">可包含子文件夹。自动配对同目录的 LRC、KRC、YRC 歌词，读取音频内嵌歌词和封面；识别同目录的 cover.jpg、folder.jpg、歌名图片，以及以歌手姓名命名的照片。</p><div class="menu-actions"><button class="primary" data-action="import-folder">'+icon('folder')+'选择文件夹</button><button class="secondary" data-action="import-files">'+icon('music')+'选择音乐及配套文件</button></div><p class="plain-note">文件名不完全一致时，也会尝试歌曲标签中的歌名和歌手；匹配不唯一的歌词不会自动套用。不读取文件夹以外的内容。</p>');}
+let pendingDuplicates=[];
+const durationLabel=seconds=>{const total=Math.round(Number(seconds)||0);return Math.floor(total/60)+':'+String(total%60).padStart(2,'0');};
+async function importSettings(){
+  if(window.minelinkPreferences)return window.minelinkPreferences;
+  try{const data=await api('/preferences');window.minelinkPreferences=data.settings;return data.settings;}catch{return null;}
+}
+function duplicateMarkup(groups){
+  return groups.map((group,index)=>{
+    const rows=group.tracks.map((track,position)=>`<label class="dup-choice"><input type="radio" name="dup-${index}" value="${esc(track.id)}" ${position===0?'checked':''}><span class="dup-copy"><b>${esc(track.original||track.title)}</b><small>${esc((track.ext||'').replace('.','').toUpperCase()||'音频')}${track.lossless?' · 无损':track.bitRate?' · '+Math.round(track.bitRate/1000)+' kbps':''} · ${size(track.bytes)} · ${durationLabel(track.duration)}</small><small class="dup-path">${esc(track.path||'')}</small></span>${position===0?'<em class="dup-badge">音质最好</em>':''}</label>`).join('');
+    return `<section class="dup-group"><header><strong>${esc(group.title)}</strong><small>${group.tracks.length} 个版本</small></header>${rows}<label class="dup-choice"><input type="radio" name="dup-${index}" value="__keep"><span class="dup-copy"><b>都保留</b><small>这一组先不处理</small></span></label></section>`;
+  }).join('');
+}
+async function openDuplicates(groups){
+  if(!groups?.length)return;
+  pendingDuplicates=groups;
+  const settings=await importSettings();
+  const hard=settings?.general?.duplicateCleanup!=='trash';
+  const total=groups.reduce((count,group)=>count+Math.max(0,group.tracks.length-1),0);
+  simple(`发现 ${groups.length} 组可能是同一首歌`,
+    `<p class="muted">按歌名、歌手和时长判定。默认选中音质最好的一份，其余 ${total} 个文件会${hard?'永久删除':'移到回收站'}，同名的歌词和封面一起处理；被其他歌曲共用的文件会保留。</p>
+     ${settings?.general?.duplicateAction==='best'?'<p class="plain-note">当前设置为「自动只保留最高音质」，已为你预选。仍可逐组修改后再确认。</p>':''}
+     <div class="dup-groups">${duplicateMarkup(groups)}</div>
+     <label class="pref-field dup-delete"><span>删除多余的文件</span><input type="checkbox" id="dup-delete-files" checked></label>
+     <div class="menu-actions"><button class="primary full-width" data-confirm-duplicates>${icon('trash')}确认整理</button><button class="secondary full-width" data-close="simple-dialog">稍后处理</button></div>`);
+}
+async function applyDuplicates(){
+  const groups=pendingDuplicates;pendingDuplicates=[];
+  const settings=await importSettings();
+  const hard=settings?.general?.duplicateCleanup!=='trash';
+  const deleteFiles=document.querySelector('#dup-delete-files')?.checked!==false;
+  const decisions=[];
+  for(const [index,group] of groups.entries()){
+    const keep=document.querySelector(`input[name="dup-${index}"]:checked`)?.value;
+    if(!keep||keep==='__keep')continue;
+    const remove=group.tracks.filter(track=>track.id!==keep).map(track=>track.id);
+    if(remove.length)decisions.push({keep,remove,deleteFiles});
+  }
+  if(!decisions.length){$('#simple-dialog').close();return toast('没有需要整理的重复歌曲');}
+  const result=await api('/library/duplicates/resolve',{method:'POST',body:JSON.stringify({decisions,hard})});
+  $('#simple-dialog').close();await refresh();renderQueue();
+  toast(`已整理 ${result.removedTracks} 首重复歌曲${result.removedFiles?'，删除 '+result.removedFiles+' 个文件':''}`);
+  if(result.failures?.length)simple('部分重复歌曲未能删除','<ul>'+result.failures.map(item=>'<li>'+esc(item.message)+'</li>').join('')+'</ul><button data-close="simple-dialog">关闭</button>');
+}
+function importDialog(){simple('把整个音乐文件夹带进来。','<p class="muted">可包含子文件夹。自动配对同目录的 LRC、KRC、YRC 歌词，读取音频内嵌歌词和封面；识别同目录的 cover.jpg、folder.jpg、歌名图片，以及以歌手姓名命名的照片。</p><div class="menu-actions"><button class="primary" data-action="import-folder">'+icon('folder')+'选择文件夹</button><button class="secondary" data-action="import-files">'+icon('music')+'选择音乐及配套文件</button></div><label class="pref-field"><span>以后自动识别这个文件夹</span><input type="checkbox" id="import-watch" checked></label><p class="plain-note">开启后，这个文件夹里新下载的歌曲会自动入库并判重。文件名不完全一致时，也会尝试歌曲标签中的歌名和歌手；匹配不唯一的歌词不会自动套用。不读取文件夹以外的内容。</p>');}
+let watchAfterImport=true;
 function importFolder(){
   if(state.uploading)return toast('正在导入，请稍候');
+  watchAfterImport=document.querySelector('#import-watch')?.checked!==false;
   if($('#simple-dialog').open)$('#simple-dialog').close();
   if(nativeWindowBridge){nativeWindowBridge.postMessage('choose-music-folder');return;}
   const input=$('#folder-input');input.value='';input.click();
+}
+async function rememberWatchFolder(folder){
+  const settings=await importSettings();
+  const folders=settings?.general?.watchFolders||[];
+  if(!watchAfterImport||!settings||folders.includes(folder)||folders.length>=8)return false;
+  try{
+    const result=await api('/preferences',{method:'POST',body:JSON.stringify({general:{watchFolders:[...folders,folder]}})});
+    window.minelinkPreferences=result.settings;return true;
+  }catch{return false;}
 }
 let localImportBusy=false;
 nativeWindowBridge?.addEventListener('message',event=>{
@@ -1170,15 +1492,22 @@ nativeWindowBridge?.addEventListener('message',event=>{
     try{
       toast('正在扫描本地文件夹，无需复制或上传音乐…');
       const job=await api('/local-import',{method:'POST',body:JSON.stringify({folder:event.data.path})});
+      const watching=await rememberWatchFolder(event.data.path);
       await refresh();renderQueue();
-      toast(`已加入 ${job.added} 首，已有 ${job.duplicate} 首。可以立即播放，歌词和封面正在后台整理。`);
+      const listed=(job.duplicates||[]).slice(0,3).map(item=>item.title||item.original).filter(Boolean);
+      const sameFile=listed.length?`（${listed.join('、')}${job.duplicates.length>3?' 等':''} 已在曲库中）`:'';
+      toast(`已加入 ${job.added} 首，跳过已有 ${job.duplicate} 首${sameFile}。${watching?'已开启这个文件夹的自动识别，':''}歌词和封面正在后台整理。`);
       if(job.warnings?.length)simple('部分 CUE 未能导入', '<ul>'+job.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul><button data-close="simple-dialog">关闭</button>');
       if(job.total){
         const timer=setInterval(async()=>{
           if(document.hidden)return;
-          try{const status=await api('/local-import/'+job.id);await refresh();if(status.completed>=status.total){clearInterval(timer);toast('本地歌曲的歌词与封面已整理完成'+(status.failed?'，部分文件读取失败':''));}}
+          try{
+            const status=await api('/local-import/'+job.id);await refresh();
+            if(status.groups?.length){clearInterval(timer);return openDuplicates(status.groups);}
+            if(status.completed>=status.total&&status.grouped){clearInterval(timer);toast('本地歌曲的歌词与封面已整理完成'+(status.failed?'，部分文件读取失败':''));}
+          }
           catch{clearInterval(timer);}
-        },5000);
+        },4000);
       }
     }finally{localImportBusy=false;}
   });
@@ -1221,13 +1550,28 @@ const actions = {
   'local-select-all':()=>{const picked=selectedLocal();if(picked)for(const track of visibleTracks())picked.add(track.id);syncLocalBatch();},
   'local-add':()=>localTarget(false),
   'local-move':()=>localTarget(true),
+  'local-delete':()=>{
+    const ids=[...(selectedLocal()||[])];
+    if(!ids.length)return toast('先勾选要删除的歌曲');
+    simple(`删除 ${ids.length} 首歌曲？`,`<p class="muted">仅移除会保留磁盘文件；同时删除会把音频与同名歌词移到回收站。被其他歌曲共用的音频不会删除，文件夹共用的封面会保留。</p><div class="menu-actions"><button class="secondary full-width" data-batch-remove>仅从音乐库移除</button><button class="secondary danger full-width" data-batch-remove data-remove-files="true">同时删除本地文件</button></div><button class="text-button full-width" data-close="simple-dialog">取消</button>`);
+  },
   'cycle-mode':cycleMode,
   import:()=>mobile?$('#music-input').click():importFolder(),
   'import-folder':importFolder,
   'import-files':()=>{$('#simple-dialog').close();$('#music-input').click();},
   account:()=>accountDialog(),
   lyrics:openLyrics,
-  'play-all':async()=>{ const tracks = visibleTracks(); if (!tracks.length) return toast('先导入音乐，再开始播放'); await playId(tracks[0].id,tracks.map(t=>t.id),{restart:true}); },
+  'play-all':async()=>{
+    const tracks = visibleTracks(); if (!tracks.length) return toast('先导入音乐，再开始播放');
+    const plan=planPlayAll({
+      ids:tracks.map(t=>t.id),existing:state.queue,seen:roundSeen(),shuffle:state.shuffle,
+      strict:strictRound(),current:state.current?.id||'',
+      mode:window.minelinkPreferences?.general?.playAllMode==='append'?'append':'replace'
+    });
+    if(plan.reset&&!audio.native)browserSeen.clear();
+    if(!plan.start)return toast('这个列表里还没有歌');
+    await playId(plan.start,plan.queue,{restart:true,fromQueue:true,skipRound:true,resetRound:plan.reset});
+  },
   refresh:async()=>{ await refresh(); toast('音乐库已刷新'); },
   'refresh-settings-memory':async button=>{
     const panel=button.closest('[data-settings-memory]');
@@ -1281,6 +1625,7 @@ document.addEventListener('click',e=>guarded(async()=>{
   const reread=e.target.closest('[data-reread-cover]');if(reread)return guarded(()=>refreshCurrentArtwork(state.tracks.find(t=>t.id===reread.dataset.rereadCover),{retry:true,announce:true}));
   const rematch=e.target.closest('[data-rematch-lyrics]');if(rematch)return guarded(()=>refreshLocalLyrics(rematch.dataset.rematchLyrics,true));
   const menuLyrics = e.target.closest('[data-menu-lyrics]'); if (menuLyrics) return chooseLyrics(menuLyrics.dataset.menuLyrics);
+  const playlistCover=e.target.closest('[data-playlist-cover]');if(playlistCover)return chooseCover(playlistCover.dataset.playlistCover,'playlist');
   const cover=e.target.closest('[data-cover-track]');if(cover)return chooseCover(cover.dataset.coverTrack,'song');
   const portrait=e.target.closest('[data-portrait-track]');if(portrait)return chooseCover(portrait.dataset.portraitTrack,'artist');
   const clearPortrait=e.target.closest('[data-clear-portrait]');if(clearPortrait){await api('/tracks/'+clearPortrait.dataset.clearPortrait+'/cover?scope=artist',{method:'DELETE'});$('#simple-dialog').close();await refresh();return toast('已恢复歌曲封面');}
@@ -1288,6 +1633,28 @@ document.addEventListener('click',e=>guarded(async()=>{
   const addTo = e.target.closest('[data-add-to]'); if (addTo) { await post('/playlists/'+addTo.dataset.addTo+'/tracks',{trackId:addTo.dataset.track}); $('#simple-dialog').close(); await refresh(); return toast('已加入歌单'); }
   const remove = e.target.closest('[data-delete-track]'); if(remove)return simple('从音乐库移除？',`<p class="muted">仅移除会保留原文件；同时删除会将音频及同名歌词文件移到回收站。共用音频不会删除，文件夹共用的封面会保留。</p><button class="secondary full-width" data-confirm-remove="${remove.dataset.deleteTrack}">仅从音乐库移除</button><button class="secondary danger full-width" data-confirm-remove="${remove.dataset.deleteTrack}" data-remove-files="true">同时删除本地音频与同名歌词</button>`);
   const confirm = e.target.closest('[data-confirm-remove]'); if (confirm) { const id = confirm.dataset.confirmRemove,withFiles=confirm.dataset.removeFiles==='true';const result=await api('/tracks/'+id,{method:'DELETE',body:JSON.stringify({files:withFiles})}); if (state.current?.id === id) { audio.pause(); audio.removeAttribute('src'); audio.load(); state.current = null; state.lyrics = []; state.lyricText = ''; renderLyrics(); } state.queue = state.queue.filter(x=>x!==id); $('#simple-dialog').close(); await refresh(); renderQueue(); if(withFiles)return toast(result.removed?`已从音乐库移除，并删除 ${result.removed} 个本地文件`:'已从音乐库移除，但没有找到可删除的本地文件'); return toast('已从音乐库移除'); }
+  const batchRemove = e.target.closest('[data-batch-remove]');
+  if(batchRemove){
+    const ids=[...(selectedLocal()||[])];
+    if(!ids.length)return;
+    const withFiles=batchRemove.dataset.removeFiles==='true';
+    batchRemove.disabled=true;
+    let done=0,files=0,failed=0;
+    for(const id of ids){
+      try{
+        const result=await api('/tracks/'+id,{method:'DELETE',body:JSON.stringify({files:withFiles})});
+        done++;files+=result.removed||0;
+        if(state.current?.id===id){audio.pause();audio.removeAttribute('src');audio.load();state.current=null;state.lyrics=[];state.lyricText='';}
+        state.queue=state.queue.filter(x=>x!==id);
+      }catch{failed++;}
+    }
+    localBatch=null;$('#simple-dialog').close();
+    await refresh();renderQueue();
+    return toast(`已删除 ${done} 首${withFiles&&files?'，移除 '+files+' 个本地文件':''}${failed?'，'+failed+' 首未能删除':''}`);
+  }
+  if(e.target.closest('[data-list-more]')){listLimit+=200;return render();}
+  const reviewDuplicates=e.target.closest('[data-review-duplicates]'); if(reviewDuplicates)return openDuplicates(pendingDuplicates);
+  const confirmDuplicates=e.target.closest('[data-confirm-duplicates]'); if(confirmDuplicates)return applyDuplicates();
   const revoke = e.target.closest('[data-revoke]'); if (revoke) { await api('/devices/'+revoke.dataset.revoke,{method:'DELETE'}); await render(); return toast('已移除设备'); }
   if (e.target.closest('#new-playlist-inline')) return createPlaylistDialog();
   if (e.target.closest('#confirm-delete-playlist')) { await api('/playlists/'+state.view,{method:'DELETE'}); $('#simple-dialog').close(); await refresh(false); return navigate('library'); }
@@ -1347,7 +1714,7 @@ $('#folder-input').onchange=e=>guarded(async()=>{
   }
   toast('已读取 '+files.length+' 个文件，正在导入音乐…');await uploadFiles(files);
 });
-$('#cover-input').onchange=e=>guarded(async()=>{const file=e.target.files[0];if(!file||!coverTarget)return;toast('正在生成照片缩略图…');await uploadCover(coverTarget,file,coverScope);$('#simple-dialog').close();await refresh();renderQueue();toast(coverScope==='artist'?'已应用到同一歌手的歌曲':'歌曲封面已更新');});
+$('#cover-input').onchange=e=>guarded(async()=>{const file=e.target.files[0];if(!file||!coverTarget)return;const video=file.type?file.type.startsWith('video/'):/\.(mp4|webm|mov|m4v)$/i.test(file.name||'');toast(video?'正在处理视频封面，需要几秒…':'正在生成照片缩略图…');await uploadCover(coverTarget,file,coverScope);$('#simple-dialog').close();await refresh();renderQueue();toast(coverScope==='playlist'?(video?'视频封面已更新':'歌单封面已更新'):coverScope==='artist'?'已应用到同一歌手的歌曲':'歌曲封面已更新');});
 $('#search').addEventListener('focus',()=>{if(!searchJourney)searchOrigin=navigationSnapshot();});
 let searchTimer; $('#search').oninput = ()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>guarded(async()=>{if($('#search').value.trim()){if(!searchJourney){navigationHistory.scope(state.user?.id);navigationHistory.push(searchOrigin||{...navigationSnapshot(),query:''});searchJourney=true;discoveryBoundary=discovery.historyDepth();}closeListeningScene();state.view='home';}await render();}),350);};
 document.querySelector('.brand').onclick = e=>{ e.preventDefault(); guarded(()=>navigate('home')); };
@@ -1375,7 +1742,7 @@ async function adoptNativeTrack(){
   if(id){const data=await api(state.current?.online?'/online/tracks/'+id+'/lyrics':localLyricEndpoint(id)).catch(error=>{if(version===adoptVersion)toast(error.message);return {lyrics:''};});if(version===adoptVersion&&state.current?.id===id){watchRecognition(id,state.current?.online,data.recognition);applyTrackLyrics(data,state.current?.online);}}
   if(version!==adoptVersion)return;
   if(state.current&&!state.current.online&&audio.duration>0&&(!state.lyrics.length||state.lyrics.some(line=>line.lineOnly)))void refreshLocalLyrics(id).catch(()=>{});
-  renderLyrics();if(!['devices','settings','downloads'].includes(state.view))await render();
+  renderLyrics();syncTrackRowHighlight();updateHomeHero();
 }
 function updateProgress() {
   saveBrowserPlayback();
@@ -1516,8 +1883,29 @@ async function refreshAppMemory(){
  if(!audio.native||!state.user||document.hidden||!document.hasFocus()||!button.checkVisibility())return;
  try{const stats=await api('/stats');button.textContent='内存 '+stats.ramPercent+'% · '+stats.totalMB+' MB';button.title='本应用 '+stats.totalProcesses+' 个进程的工作集合计约 '+stats.totalMB+' MB，占物理内存 '+stats.ramPercent+'%（共 '+stats.ramTotalMB+' MB）；最多延迟约 10 秒，共享页可能重复计数。点击查看详情';}catch{}
 }
+let watchVersion=null;
+async function pollAutoImport(){
+ if(!state.user||state.uploading||document.hidden)return;
+ try{
+  const data=await api('/library/watch');
+  const groups=data.groups?.length?data.groups:null;
+  if(watchVersion===null){
+   watchVersion=data.version;
+   if(groups){await api('/library/watch',{method:'POST',body:JSON.stringify({action:'ack'})});await openDuplicates(groups);}
+   return;
+  }
+  if(data.version>watchVersion){
+   const last=data.recent?.[0];
+   watchVersion=data.version;
+   await refresh();
+   if(last?.added)toast(`自动识别到 ${last.added} 首新歌，已加入音乐库`);
+   if(groups){await api('/library/watch',{method:'POST',body:JSON.stringify({action:'ack'})});await openDuplicates(groups);}
+  }
+ }catch{}
+}
 setInterval(refreshAppMemory,10000);window.addEventListener('focus',refreshAppMemory);
-boot().then(refreshAppMemory);
+document.addEventListener('minelink-library-changed',()=>guarded(()=>refresh()));
+boot().then(refreshAppMemory).then(()=>{pollAutoImport();setInterval(pollAutoImport,12000);});
 
 
 

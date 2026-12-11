@@ -83,8 +83,10 @@ test('下载工具下拉按服务端提供的私有引擎列表渲染，且汽�
   assert.match(html, /<option value="wy-engine">网易云引擎<\/option>/);
   assert.match(html, /<option value="kg-engine">酷狗引擎<\/option>/);
   assert.match(html, /<option value="qishui-engine">汽水引擎<\/option>/);
+  assert.doesNotMatch(html, /<option value="legacy">|<option value="musicdl"|<option value="lx">/);
   const publicHtml = engineOptions({musicdlAvailable: false, downloadEngines: [], customEngines: []});
   assert.doesNotMatch(publicHtml, /wy-engine|kg-engine|qishui-engine/);
+  assert.match(publicHtml, /下载引擎仅完整安装包提供/);
   const discovery = await readFile(new URL('../public/discovery.mjs', import.meta.url), 'utf8');
   assert.match(discovery, /data-qishui-import/);
   assert.match(discovery, /openQishuiImport/);
@@ -98,9 +100,8 @@ test('新增的下载接口音源不进入下载工具引擎下拉', async () =>
   const {readFile} = await import('node:fs/promises');
   const {engineOptions} = await import('../public/custom-sources-ui.mjs');
   const html = engineOptions({musicdlAvailable: true, downloadEngines: ['wy-engine', 'kg-engine', 'qishui-engine'], customEngines: []});
-  assert.match(html, /<option value="legacy">原下载工具<\/option>/);
-  assert.match(html, /<option value="musicdl"/);
-  assert.match(html, /<option value="lx">洛雪引擎<\/option>/);
+  assert.match(html, /<option value="wy-engine">网易云引擎<\/option>/);
+  assert.doesNotMatch(html, /<option value="legacy"|<option value="musicdl"|<option value="lx">/);
   assert.doesNotMatch(html, /<option value="wydl"/);
   assert.doesNotMatch(html, /<option value="kgdl"/);
   const online = await readFile(new URL('../lib/online-music.mjs', import.meta.url), 'utf8');
