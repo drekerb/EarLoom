@@ -5,6 +5,8 @@
 音乐播放器 EarLoom，不用登录就能在线听：酷狗、网易云、QQ 音乐的歌搜到就放；支持音乐平台下载，也能接入第三方音源脚本，曲库边界由你自己定。桌面歌词逐句滚动、带动态动画，另有唱片漫游和可视化舞台。运行库、Node、Python 全部内置，双击就能用。
 
 > **发布范围：**当前 Release 目标是 Windows 10 22H2 / Windows 11、x64。这个仓库不发布 Android 包；macOS 与 Linux 目前只做源码静态检查，不提供可运行桌面包。
+>
+> **公开源码范围：**本仓库不包含网易云、酷狗、汽水三个平台下载引擎的实现，只保留 UI、搜索、歌词和通用下载适配层；完整安装包内含编译后的三个引擎。
 
 ## 界面截图
 
@@ -77,7 +79,7 @@
 
 ### 下载工具与平台会员
 
-下载工具源码随仓库提供：`desktop/musicdl-worker.py`、`packaging/requirements-musicdl.txt`、`tools/build-python-workers.ps1` 和 `desktop/applemusic-worker.py`。接收方可按 README 的源码构建步骤自行构建，不依赖作者电脑上的账号或运行环境。
+三个平台下载引擎的源码不随公开仓库提供，完整安装包内含编译后的引擎。其余下载工具源码随仓库提供：`desktop/musicdl-worker.py`、`packaging/requirements-musicdl.txt`、`tools/build-python-workers.ps1` 和 `desktop/applemusic-worker.py`。接收方可按 README 的源码构建步骤自行构建，不依赖作者电脑上的账号或运行环境。
 
 如果你自己拥有酷狗、网易云等平台的会员，请先在“平台账号”登录**你自己的账号**，再把下载工具切换为“酷狗引擎”或对应引擎；程序只使用当前账号自身的会员权益。没有会员时仍可选择普通音质，实际可下载音质、版权与地区限制以平台为准。仓库和发布包不含作者的账号、Cookie、API Key、IP 或本地目录。
 

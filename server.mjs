@@ -18,7 +18,7 @@ import {PreferenceStore} from './lib/preferences.mjs';
 import {focusAsset,embeddedFocusUrl} from './lib/focus-assets.mjs';
 import {FocusImages} from './lib/focus-images.mjs';
 import {ThemeBackground} from './lib/theme-background.mjs';
-import {engineFor} from './lib/engines/index.mjs';
+import {DOWNLOAD_ENGINES, engineFor} from './lib/engines/index.mjs';
 import {OnlinePlaylists,featuredPage,catalogTrack,coverUrl,playlistUpdated} from './lib/online-playlists.mjs';
 import roamingManifest from './public/liziair-stages/manifest.json' with {type:'json'};
 const roamingFiles=new Set(roamingManifest.files);
@@ -579,7 +579,7 @@ async function handler(req, res) {
           return json(res,200,{ok:true});
         }
       }
-      if(pathname==='/api/online/status'&&req.method==='GET'){await online.probeSources(uid).catch(()=>null);return json(res,200,{sources:await online.sources(uid),customEngines:await online.enginesWithHealth(uid),health:await online.healthSnapshot(),folder:online.folder(uid),musicdlAvailable:online.musicdl.available(),...online.preferences(uid)});}
+      if(pathname==='/api/online/status'&&req.method==='GET'){await online.probeSources(uid).catch(()=>null);return json(res,200,{sources:await online.sources(uid),customEngines:await online.enginesWithHealth(uid),health:await online.healthSnapshot(),folder:online.folder(uid),musicdlAvailable:online.musicdl.available(),downloadEngines:Object.keys(DOWNLOAD_ENGINES),...online.preferences(uid)});}
       if(pathname==='/api/online/open-official'&&req.method==='POST'){if(!isLocal(req))throw fail(403,'只能在本机打开');const input=await body(req),target=new URL(input.url);if(target.protocol!=='https:'||target.username||target.password||!['open.spotify.com','music.youtube.com','music.douyin.com','music.migu.cn','music.apple.com'].includes(target.hostname))throw fail(400,'不支持的官方平台地址');if(!globalThis.minelinkOpenMusicUrl)throw fail(400,'请在桌面端打开官方平台');await globalThis.minelinkOpenMusicUrl(target.href);return json(res,200,{ok:true});}
       if(pathname==='/api/online/qishui/share'&&req.method==='POST'){if(!isLocal(req))throw fail(403,'只能在本机打开分享');const input=await body(req,8192);try{const track=await online.publicCatalogs.share(input.text);return json(res,200,{track:online.remember(uid,[track])[0]});}catch(error){throw fail(400,error.message);}}
       if(pathname==='/api/online/search'&&req.method==='GET'){
