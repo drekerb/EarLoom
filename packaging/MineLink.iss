@@ -4,7 +4,7 @@
 [Setup]
 AppId={{89C1F525-6A12-4326-A248-12007C21E960}
 AppName=Earloom
-AppVersion=1.1.0
+AppVersion=1.1.1
 AppPublisher=Earloom
 DefaultDirName={localappdata}\Programs\EarLoom
 DefaultGroupName=Earloom
@@ -13,7 +13,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.19045
 OutputDir=..\dist
-OutputBaseFilename=Earloom-1.1.0-Windows-x64-Setup
+OutputBaseFilename=EarLoom-1.1.1-Windows-x64-Setup
 SetupIconFile={#PackageSource}\Earloom.ico
 UninstallDisplayIcon={app}\Earloom.exe
 Compression=zip/1
