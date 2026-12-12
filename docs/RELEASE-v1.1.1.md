@@ -15,11 +15,16 @@
 
 ## 二、安装与运行
 
-- 便携包：`EarLoom-Windows-x64-1.1.1.zip`，解压后在解压目录中双击 `EarLoom.exe` 即用。
+- **安装版**：`EarLoom-1.1.1-Windows-x64-Setup.exe`，双击后按向导选择安装位置，完成后从开始菜单或桌面快捷方式启动；卸载在 Windows 设置的应用列表中操作。
+- **便携版**：`EarLoom-Windows-x64-1.1.1.zip`，解压后在解压目录中双击 `EarLoom.exe` 即用。
 - 首次启动为空曲库，导入本地音乐或添加音源后即可播放。
 - 系统依赖：.NET Framework 4.8、Microsoft Edge WebView2 Runtime。
 
 ## 三、下载与校验
 
-- 便携包：`EarLoom-Windows-x64-1.1.1.zip`（约 1.18 GB）
-- SHA-256：`c9a86ebb5cf33cc51211a035345524cb44f29baf466ff190534ea5367553fecd`
+| 文件 | 大小 | SHA-256 |
+|---|---|---|
+| `EarLoom-1.1.1-Windows-x64-Setup.exe` | 1.31 GB | `4bae9876224ba03a4ad430fa61c7fd65aad5fc88b01406df78840f3e5564d3f2` |
+| `EarLoom-Windows-x64-1.1.1.zip` | 1.18 GB | `c9a86ebb5cf33cc51211a035345524cb44f29baf466ff190534ea5367553fecd` |
+
+每个文件旁都有同名 `.sha256` 校验文件，可用 `Get-FileHash <文件> -Algorithm SHA256` 比对。
