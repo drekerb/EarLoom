@@ -79,11 +79,12 @@
 
 ### Windows Release
 
-发布后从 [GitHub Releases 最新版本页](https://github.com/drekerb/EarLoom/releases/latest) 获取 `EarLoom-Windows-x64-1.1.1.zip`。直接下载链接：
+发布后从 [GitHub Releases 最新版本页](https://github.com/drekerb/EarLoom/releases/latest) 获取 1.1.1 的安装包。直接下载链接：
 
-**[一键下载 EarLoom Windows x64 便携 ZIP](https://github.com/drekerb/EarLoom/releases/latest/download/EarLoom-Windows-x64-1.1.1.zip)**
+- **[一键下载 Windows x64 安装版（Setup EXE，推荐）](https://github.com/drekerb/EarLoom/releases/latest/download/EarLoom-1.1.1-Windows-x64-Setup.exe)**
+- **[一键下载 Windows x64 便携 ZIP](https://github.com/drekerb/EarLoom/releases/latest/download/EarLoom-Windows-x64-1.1.1.zip)**
 
-ZIP 旁附 SHA-256 文件。下载后可在 PowerShell 用 `Get-FileHash .\EarLoom-Windows-x64-1.1.1.zip -Algorithm SHA256` 计算本地哈希，并与 Release 上的 `.sha256` 文件比较。
+每个文件旁附同名 SHA-256 文件。下载后可在 PowerShell 用 `Get-FileHash .\文件名 -Algorithm SHA256` 计算本地哈希，并与 Release 上的 `.sha256` 文件比较。
 
 | 系统 | 当前发布状态 | 说明 |
 |---|---|---|
@@ -94,7 +95,13 @@ ZIP 旁附 SHA-256 文件。下载后可在 PowerShell 用 `Get-FileHash .\EarLo
 
 ## 安装与使用
 
-### 方式一：下载 Release ZIP 后运行
+### 方式一：安装版（推荐）
+
+1. 从 Releases 下载 `EarLoom-1.1.1-Windows-x64-Setup.exe`。
+2. 双击运行，按向导选择安装位置，等待安装完成。
+3. 从开始菜单或桌面快捷方式启动 `EarLoom.exe`；卸载在 Windows 设置的应用列表中操作，可按需选择是否同时清除本机数据。
+
+### 方式二：便携 ZIP
 
 1. 从 Releases 下载 `EarLoom-Windows-x64-1.1.1.zip`。
 2. **解压整个 ZIP，并保留解压目录中的所有文件。**
@@ -102,9 +109,9 @@ ZIP 旁附 SHA-256 文件。下载后可在 PowerShell 用 `Get-FileHash .\EarLo
 4. 不要把 EXE 单独拖出来、复制到别处或只保留 EXE。应用依赖同目录的 Electron、Node.js、C# 原生辅助程序、Python onedir 辅助进程、VC++ DLL、模型和资源。
 5. 首次启动会在可写的程序目录旁建立 `data/` 保存本机设置和用户资料。移动程序前先正常退出；需要保留本机数据时，将整个 `data/` 一并备份。
 
-完整步骤见 ZIP 内的[使用说明](docs/使用说明.txt)。
+安装版与便携版功能一致。完整步骤见[使用说明](docs/使用说明.txt)。
 
-### 方式二：从源码构建并运行
+### 方式三：从源码构建并运行
 
 EarLoom 使用 Electron、Node.js、C# 和 Python 辅助进程；仓库没有 Python GUI 主程序，也没有 `main.py` 或统一的 `requirements.txt`。因此 `pip install -r requirements.txt` 后执行 `python main.py` 不适用于这份源码。桌面源码构建目标是 Windows x64。
 
